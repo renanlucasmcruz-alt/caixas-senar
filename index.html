@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2c3b52">
+<title>Caixas SENAR</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#0b0d12; --surface:#141821; --surface2:#1c2130; --line:#262d3d;
+    --text:#f2f4f8; --muted:#8e97aa; --accent:#3ecf7a; --accent2:#9be8bb; --onacc:#04220f;
+    --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --info:#7cb4ff; --hat:#f0b35a; --cap:#7cb4ff;
+    --display:"Archivo","Arial Narrow",system-ui,sans-serif;
+    --body:"Manrope",-apple-system,"Segoe UI",Roboto,sans-serif;
+    --r:20px; color-scheme:dark;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--body)}
+  body{overflow:hidden}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+  h2{font-size:19px;font-weight:800} h3{font-size:15.5px;font-weight:700}
+  .muted{color:var(--muted)} .sm{font-size:13px} .xs{font-size:11.5px}
+  #app{height:100%;display:flex;flex-direction:column}
+  .top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 18px 8px}
+  .top .hello{font-size:13px;color:var(--muted)}
+  .top h1{font-size:25px;font-weight:800}
+  .scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px 28px}
+  .view{display:none;max-width:680px;margin:0 auto;flex-direction:column;gap:14px}
+  .view.on{display:flex;animation:fade .25s ease}
+  @keyframes fade{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+  nav.tabs{flex:none;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(14,17,24,.96);border-top:1px solid var(--line);padding:6px 6px calc(8px + env(safe-area-inset-bottom))}
+  nav.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;font-weight:600;color:var(--muted);border-radius:12px}
+  nav.tabs svg{width:23px;height:23px}
+  nav.tabs button.on{color:var(--accent)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+  .card.hero{background:radial-gradient(120% 140% at 100% 0%,rgba(62,207,122,.2),transparent 55%),var(--surface)}
+  .card.flat{padding:4px 0}
+  .eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .row{display:flex;gap:10px;align-items:center}
+  .between{justify-content:space-between}
+  .stack{display:flex;flex-direction:column;gap:10px}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .tile{background:var(--surface2);border-radius:14px;padding:12px 10px}
+  .tile b{display:block;font-family:var(--display);font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+  .tile span{font-size:11.5px;color:var(--muted)}
+  .tile small{display:block;font-size:11px;color:var(--muted);margin-top:4px;line-height:1.35}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--surface2);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+  .pill.hat{color:var(--hat);border-color:rgba(240,179,90,.4);background:rgba(240,179,90,.1)}
+  .pill.cap{color:var(--cap);border-color:rgba(124,180,255,.4);background:rgba(124,180,255,.1)}
+  .pill.ok{color:var(--ok);border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.08)}
+  .pill.warn{color:var(--warn);border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.08)}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 18px;border-radius:16px;background:var(--accent);color:var(--onacc);font-weight:800;font-size:15.5px}
+  .btn:active{transform:scale(.98)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--line);font-weight:700}
+  .btn.danger{background:rgba(248,113,113,.12);color:var(--bad);border:1px solid rgba(248,113,113,.35)}
+  .btn.sm{width:auto;padding:9px 14px;font-size:13.5px;border-radius:12px}
+  .link{color:var(--accent2);font-weight:700;font-size:13.5px}
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 6px}
+  input,select{width:100%;background:var(--surface2);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;outline:none}
+  input:focus,select:focus{border-color:var(--accent)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .chips{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .chip{flex:none;padding:8px 14px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);font-size:13.5px;font-weight:600}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:var(--onacc)}
+  .seg{display:flex;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+  .seg button{flex:1;padding:10px 6px;border-radius:11px;font-weight:700;color:var(--muted);font-size:14px}
+  .seg button.on{background:var(--accent);color:var(--onacc)}
+  .note{border-radius:14px;padding:12px 14px;font-size:13.5px;background:rgba(62,207,122,.08);border:1px solid rgba(62,207,122,.28);color:var(--accent2)}
+  .note.warn{background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.3);color:var(--warn)}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:18px 6px}
+  .search{position:relative}
+  .search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted)}
+  .search input{padding-left:40px}
+  /* tabela resumo */
+  .tbl{width:100%;border-collapse:collapse;font-size:14px}
+  .tbl td{padding:9px 16px;border-top:1px solid var(--line)}
+  .tbl tr:first-child td{border-top:0}
+  .tbl td.n{text-align:right;font-family:var(--display);font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tbl tr.sub td{color:var(--muted);font-size:13px;padding-top:6px;padding-bottom:6px}
+  .tbl tr.sub td.n{font-size:15px;color:var(--text);font-weight:700}
+  .tbl tr.tot td{font-weight:800}
+  .sec{padding:12px 16px 4px;display:flex;justify-content:space-between;align-items:center}
+  /* listas */
+  .li{display:flex;align-items:center;gap:12px;padding:11px 16px;border-top:1px solid var(--line);text-align:left;width:100%}
+  .li:first-child{border-top:0}
+  .li .main{flex:1;min-width:0}
+  .li .t{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+  .li .s{font-size:12.5px;color:var(--muted)}
+  .li .main>.t,.li .main>.s{display:block}
+  .li .q{flex:none;text-align:right;font-family:var(--display);font-weight:800;font-size:18px}
+  .grp{border-top:1px solid var(--line)}
+  .grp:first-child{border-top:0}
+  .grp>.head{display:flex;align-items:center;gap:12px;padding:12px 16px;width:100%;text-align:left}
+  .grp>.head .main{flex:1;min-width:0}
+  .grp .evs{display:none;padding:0 0 6px}
+  .grp.open .evs{display:block}
+  .ev{display:flex;align-items:center;gap:12px;padding:8px 16px 8px 20px;width:100%;text-align:left}
+  .ev .main{flex:1;min-width:0;font-size:13.5px}
+  .ev .main b{font-weight:700}
+  .ev .main span{display:block;font-size:12px;color:var(--muted)}
+  .ck{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;color:transparent;background:var(--surface2)}
+  .ck svg{width:16px;height:16px}
+  .ck.on{background:var(--accent);border-color:var(--accent);color:var(--onacc)}
+  .ck.part{border-color:var(--accent)}
+  .bandhead{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 6px}
+  .prog{height:6px;border-radius:3px;background:var(--surface2);overflow:hidden}
+  .prog i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .3s}
+  .dot{flex:none;width:10px;height:10px;border-radius:50%}
+  /* folha */
+  .shade{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:20}
+  .shade.on{display:block}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-height:92%;overflow-y:auto;background:var(--surface);border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease}
+  .sheet.on{transform:none}
+  .sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+  .sheet-inner{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--text);color:#0b0d12;font-weight:700;font-size:14px;padding:11px 18px;border-radius:14px;z-index:30;transition:all .25s;pointer-events:none;max-width:90%;text-align:center}
+  .toast.on{opacity:1;transform:translateX(-50%)}
+  .spin{width:16px;height:16px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rot .8s linear infinite;display:inline-block}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  .drop{border:2px dashed var(--line);border-radius:18px;padding:26px 16px;text-align:center;display:block;cursor:pointer}
+  .drop b{display:block;font-size:16px;margin-bottom:4px}
+  .drop input{display:none}
+  .meta{border-radius:16px;padding:12px 14px;background:var(--surface2);display:flex;flex-direction:column;gap:8px}
+  .meta .row b{font-family:var(--display);font-size:16px}
+  .meta.ok{box-shadow:inset 3px 0 0 var(--ok)} .meta.warn{box-shadow:inset 3px 0 0 var(--warn)} .meta.bad{box-shadow:inset 3px 0 0 var(--bad)} .meta.done{box-shadow:inset 3px 0 0 var(--accent)}
+  .tag{font-style:normal;display:inline-block;font-size:10px;font-weight:800;letter-spacing:.06em;padding:1px 6px;border-radius:6px;background:rgba(124,180,255,.15);color:var(--info);margin-left:6px;vertical-align:1px}
+  .tag.canc{background:rgba(248,113,113,.15);color:var(--bad)}
+  .ev .more{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--muted);font-size:20px;line-height:1}
+  .ev.off .main{text-decoration:line-through;opacity:.55}
+  input[type=date]{color-scheme:dark}
+  /* ===== tema lavoura de soja ===== */
+  :root{--bg:#f6f4ec;--surface:rgba(255,255,255,.92);--surface2:rgba(244,241,230,.95);--line:rgba(120,110,80,.18);--text:#1f2a1c;--muted:#5f6a58;
+    --accent:#4a8a2a;--accent2:#3f7a22;--onacc:#ffffff;--ok:#3f8a2a;--warn:#c27c12;--bad:#b9442f;--info:#2f6aa5;--hat:#a8692e;--cap:#2f6aa5;--sun:#f2a93b;color-scheme:light}
+  html{background:#2c3b52} body{background:transparent}
+  body::before{content:"";position:fixed;inset:0;background:url('fundo1.jpg') 50% 20%/cover no-repeat;z-index:-2}
+  #bgB{position:fixed;inset:0;background:url('fundo2.jpg') 50% 0%/cover no-repeat;z-index:-2;opacity:0;transition:opacity .7s ease}
+  body.alt #bgB{opacity:1}
+  body::after{content:"";position:fixed;inset:0;z-index:-1;
+    background:linear-gradient(180deg,rgba(30,22,10,.42) 0px,rgba(30,22,10,.18) 80px,rgba(30,22,10,0) 120px,rgba(248,246,238,.30) 170px,rgba(248,246,238,.50) 45%,rgba(248,246,238,.58) 100%)}
+  #app{background:transparent}
+  .top{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  .top .hello{color:#fff7e6} .top h1{color:#fff}
+  .top .pill{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.4);color:#fff;text-shadow:none;backdrop-filter:blur(6px)}
+  .card{background:var(--surface);border-color:rgba(255,255,255,.7);box-shadow:0 4px 18px rgba(30,40,20,.10);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .card.hero{background:rgba(255,255,255,.93)}
+  .tile{background:var(--surface2)}
+  .btn{background:var(--accent);color:#fff}
+  .btn.ghost{background:rgba(255,255,255,.95);border-color:var(--line);color:var(--text)}
+  .chip{background:rgba(255,255,255,.88)}
+  .chip.on,.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .seg{background:rgba(244,241,230,.95)}
+  h2{color:var(--text)}
+  .view>.row.between{background:rgba(255,255,255,.82);padding:8px 10px 8px 14px;border-radius:16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  nav.tabs{background:rgba(255,255,255,.88);border-top:1px solid rgba(120,110,80,.15);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  nav.tabs button{color:#6b7262}
+  nav.tabs button.on{color:#3f7a22}
+  nav.tabs button.on svg{background:var(--sun);color:#3a2408;border-radius:10px;padding:3px;width:30px;height:28px}
+  .prog i{background:linear-gradient(90deg,var(--accent),var(--sun))}
+  .ck{background:#fff} .ck.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .note{background:rgba(236,245,226,.95);border-color:#c5dcaa;color:#35601a}
+  .note.warn{background:rgba(253,243,220,.96);border-color:#efd49a;color:#875a08}
+  .pill.hat{color:#8a531f;border-color:rgba(168,105,46,.4);background:rgba(242,169,59,.15)}
+  .pill.cap{color:#2a5d93;border-color:rgba(47,106,165,.35);background:rgba(47,106,165,.08)}
+  .tag{background:rgba(242,169,59,.25);color:#7a4a00}
+  .toast{background:#1f2a1c;color:#fff}
+  .meta{background:rgba(255,251,240,.96)}
+  .sheet{background:#fbfaf5}
+  input,select{background:#fff}
+  input[type=date]{color-scheme:light}
+  .shade.on{background:rgba(20,25,15,.35)}
+  .drop{background:rgba(255,255,255,.85)}
+</style>
+</head>
+<body>
+<div id="bgB" aria-hidden="true"></div>
+<div id="app">
+  <header class="top">
+    <div style="min-width:0">
+      <div class="hello" id="hello">Almoxarifado SENAR</div>
+      <h1 id="title">Resumo</h1>
+    </div>
+    <button class="pill" id="perBtn" style="max-width:55%;overflow:hidden;text-overflow:ellipsis">Período…</button>
+  </header>
+
+  <main class="scroll" id="scroll">
+    <div id="status"></div>
+    <section class="view on" id="v-resumo"></section>
+    <section class="view" id="v-separar"></section>
+    <section class="view" id="v-estoque"></section>
+    <section class="view" id="v-cursos">
+      <div class="row between"><h2>Cadastro de cursos</h2><button class="btn sm" id="btnNovoCurso" data-write>+ Novo</button></div>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="qCurso" type="search" placeholder="Pesquisar curso">
+      </div>
+      <div class="chips" id="cursoChips"></div>
+      <div class="card flat"><div id="listaCursos"></div></div>
+    </section>
+    <section class="view" id="v-periodos"></section>
+  </main>
+
+  <nav class="tabs" id="tabs">
+    <button class="on" data-v="resumo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resumo</button>
+    <button data-v="separar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>Separar</button>
+    <button data-v="estoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/></svg>Estoque</button>
+    <button data-v="cursos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Cursos</button>
+    <button data-v="periodos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Períodos</button>
+  </nav>
+</div>
+<div class="shade" id="shade"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="sheet-inner" id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmt=n=>(Math.round((+n||0)*1000)/1000).toLocaleString("pt-BR");
+  const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
+  const LIQ=[["uru","Urucum"],["acido","Ácido Lático"],["carmim","Carmim Cochonilha"],["cloreto","Cloreto de Cálcio"],["alizarol","Alizarol"]];
+  const S={db:null,user:null,me:null,canWrite:true,cursos:new Map(),periodos:[],per:null,perId:null,marcas:{},names:{},view:"resumo",
+    sepF:"todos",cursoF:"todos",loaded:{c:false,p:false},unsubMarcas:null,unsubPer:null};
+  try{ S.perId=localStorage.getItem("caixas.per")||null; }catch(e){}
+
+  let tt; function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2600);}
+
+  /* ---------- nomes ---------- */
+  function key(s){
+    s=String(s||"").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"");
+    s=s.replace(/[–—−]/g,"-").replace(/\s*-\s*/g,"-").replace(/[^\w\-\.,/()]+/g," ").replace(/\s+/g," ");
+    return s.replace(/^[\s\-.]+|[\s\-.]+$/g,"");
+  }
+  const clean=s=>String(s||"").replace(/ /g," ").replace(/\s+/g," ").trim();
+  function baseName(t){
+    let s=clean(t).replace(/^[-–\s]+/,"");
+    s=s.replace(/\s*[-–—]?\s*[Nn]\s*[º°]\s*(\d|null|$).*$/,"");
+    s=s.replace(/\s+\d{8,}(-\d+)?\s*$/,"");
+    return s.replace(/^[\s\-–—:]+|[\s\-–—:]+$/g,"");
+  }
+  function candidates(t){
+    const s=baseName(t), out=[s];
+    if(s.includes(":")) out.push(s.slice(0,s.lastIndexOf(":")).trim());
+    for(const sep of [" - "," – "]) if(s.includes(sep)) out.push(s.slice(0,s.lastIndexOf(sep)).trim());
+    return out;
+  }
+  let IDX=new Map();
+  function buildIndex(){
+    IDX=new Map();
+    for(const [id,c] of S.cursos){ IDX.set(key(c.nome),id); (c.aliases||[]).forEach(a=>{ const k=key(a); if(!IDX.has(k)) IDX.set(k,id); }); }
+  }
+  const matchCache=new Map();
+  function matchEv(e){ if(e.cid&&S.cursos.has(e.cid)) return e.cid; return match(e.t); }
+  function match(t){
+    if(matchCache.has(t)) return matchCache.get(t);
+    let id=null;
+    const cs=candidates(t).map(key);
+    for(const k of cs){ if(IDX.has(k)){ id=IDX.get(k); break; } }
+    if(!id){ const k=cs[0]; for(const [kk,v] of IDX){ const d=Math.abs(kk.length-k.length); if(d>0&&d<=2&&(kk.startsWith(k)||kk.endsWith(k)||k.startsWith(kk)||k.endsWith(kk))){ id=v; break; } } }
+    matchCache.set(t,id); return id;
+  }
+
+  /* ---------- conta ---------- */
+  const isHat=c=>c&&(c.ac==="Chapéu"||c.ac==="Boné");
+  // caixa extra de pote: só quando leva pote e NÃO é o caso de 1 caixa de pote 267 ml
+  function poteExtra(id,c){
+    if(!c||!c.pote||c.pote==="1") return false;
+    const k=(typeof kitDe==="function")?kitDe(id):null;
+    if(k){ let q267=0,q600=0; k.forEach(([i,q])=>{ if(i==="i15724") q267+=+q; if(i==="p0766328d") q600+=+q; }); if(q600===0&&q267===1) return false; }
+    return true;
+  }
+  function calc(){
+    const P=S.per; if(!P) return null;
+    const canc=P.canc||{};
+    const R={total:P.eventos.length, linhas:[], semCad:[], semCaixa:[], semAc:[], canc:[]};
+    for(const e of P.eventos){
+      if(canc[e.n]){ R.canc.push(e); continue; }
+      const id=matchEv(e); const c=id&&S.cursos.get(id);
+      if(!c){ R.semCad.push(e); continue; }
+      if(!c.caixa){ R.semCaixa.push({e,id,c}); continue; }
+      if(!c.ac) R.semAc.push({e,id,c});
+      R.linhas.push({e,id,c});
+    }
+    const cx={}, combo={}; let pote=0,bone=0,chap=0; const kits={}, band={}, liq={}, pff1={}, pff2={}; let flip=0;
+    for(const {id,c} of R.linhas){
+      cx[c.caixa]=(cx[c.caixa]||0)+1;
+      if(!(+c.caixa===4&&c.ac==="Vazia")) flip++;
+      const k=c.caixa+"|"+(c.ac||"")+"|"+(c.alunos||"");
+      combo[k]=(combo[k]||0)+1;
+      if(poteExtra(id,c)) pote++;
+      if(isHat(c)&&c.alunos){ if(c.ac==="Boné") bone+=c.alunos; else chap+=c.alunos; kits[c.alunos]=(kits[c.alunos]||0)+1; }
+      if(c.bandeja) band[c.bandeja]=(band[c.bandeja]||0)+1;
+      for(const [f,l] of LIQ) if(+c[f]>0){ const kk=l+"|"+c[f]; liq[kk]=(liq[kk]||0)+1; }
+      if(+c.pff1>0) pff1[+c.pff1]=(pff1[+c.pff1]||0)+1; if(+c.pff2>0) pff2[+c.pff2]=(pff2[+c.pff2]||0)+1;
+    }
+    Object.assign(R,{cx,combo,pote,bone,chap,kits,band,liq,pff1,pff2,flip}); return R;
+  }
+
+  /* ---------- meta ---------- */
+  const day0=d=>{ const x=new Date(d); x.setHours(0,0,0,0); return x; };
+  function bdays(a,b){ a=day0(a); b=day0(b); if(b<a) return 0; let n=0; for(const d=new Date(a); d<=b; d.setDate(d.getDate()+1)){ const w=d.getDay(); if(w&&w<6) n++; } return n; }
+  const parseISO=s=>{ const [y,m,d]=String(s).split("-").map(Number); return new Date(y,m-1,d); };
+  const brDate=s=>parseISO(s).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+  function metaBlock(R,done){
+    const tot=R.linhas.length, pct=tot?done/tot:0, falta=tot-done;
+    if(!S.per.meta) return `<button class="meta" id="btnMeta" data-write style="text-align:left"><div class="row between"><span>🎯 <b style="font-size:14px">Definir meta</b></span><span class="link">+ data</span></div><div class="xs muted">Escolha até quando a separação deste período tem que ficar pronta.</div></button>`;
+    const meta=parseISO(S.per.meta), hoje=day0(new Date());
+    const rest=bdays(hoje,meta);
+    const total=bdays(S.per.criadoEm||hoje,meta)||1, passou=Math.max(0,total-rest);
+    const esperado=passou/total;
+    let cls,txt;
+    if(falta<=0){ cls="done"; txt=`✅ Tudo separado${rest>0?` · sobraram ${rest} dia${rest>1?"s":""} útil${rest>1?"eis":""}`:""}`; }
+    else if(rest<=0){ cls="bad"; txt=`🔴 Meta vencida · faltam ${falta} caixas`; }
+    else { const porDia=Math.ceil(falta/rest); cls= pct+0.05>=esperado ? "ok" : "warn";
+      txt=`${cls==="ok"?"🟢 No ritmo":"🟡 Abaixo do ritmo"} · faltam ${rest} dia${rest>1?"s":""} út${rest>1?"eis":"il"}: <b style="font-size:14px">${porDia} por dia</b>`; }
+    return `<div class="meta ${cls}"><div class="row between"><span>🎯 Meta: <b>${brDate(S.per.meta)}</b></span><button class="link" id="btnMeta" data-write>editar</button></div>
+      <div class="prog"><i style="width:${Math.round(pct*100)}%"></i></div>
+      <div class="sm">${Math.round(pct*100)}% separado (${done} de ${tot}) · ${txt}</div></div>`;
+  }
+  function editarMeta(){
+    openSheet(`<h2>Meta do período</h2><div class="muted sm">${esc(S.per.titulo)}</div>
+      <div><label>Terminar a separação até</label><input type="date" id="metaIn" value="${esc(S.per.meta||"")}"></div>
+      <div class="xs muted">A conta de “por dia” usa só dias úteis (segunda a sexta).</div>
+      <button class="btn" id="metaOk" data-write>Salvar meta</button>
+      ${S.per.meta?`<button class="btn ghost" id="metaDel" data-write>Tirar meta</button>`:""}<button class="btn ghost" id="metaNo">Cancelar</button>`);
+    const save=async v=>{ const ok=await write(()=>S.db.collection("periodos").doc(S.perId).update({meta:v}));
+      if(ok){ await write(()=>S.db.collection("pmeta").doc(S.perId).update({meta:v})); toast(v?"Meta salva.":"Meta removida."); closeSheet(); } };
+    $("#metaOk").onclick=()=>{ const v=$("#metaIn").value; if(!v){ toast("Escolha uma data."); return; } save(v); };
+    if($("#metaDel")) $("#metaDel").onclick=()=>save(null);
+    $("#metaNo").onclick=closeSheet;
+  }
+
+  /* ---------- incluir / cancelar eventos ---------- */
+  async function addEventos(novos){
+    const cur=S.per.eventos||[]; const have=new Set(cur.map(e=>e.n));
+    const add=novos.filter(e=>e.n&&!have.has(e.n)).map(e=>({...e,x:1}));
+    if(!add.length) return {added:0,dup:novos.length};
+    const all=[...cur,...add];
+    if(JSON.stringify(all).length>240000){ toast("O período ficou grande demais. Importe os extras como um período novo."); return null; }
+    const ok=await write(()=>S.db.collection("periodos").doc(S.perId).update({eventos:all,n:all.length}));
+    if(!ok) return null;
+    await write(()=>S.db.collection("pmeta").doc(S.perId).update({n:all.length}));
+    return {added:add.length,dup:novos.length-add.length};
+  }
+  function incluirEvento(modo){
+    if(!S.per){ toast("Abra um período primeiro."); return; }
+    modo=modo||"um";
+    const nomes=[...S.cursos.values()].map(c=>c.nome).sort((a,b)=>a.localeCompare(b,"pt-BR"));
+    openSheet(`<h2>Incluir evento extra</h2><div class="muted sm">No período ${esc(S.per.titulo)}</div>
+      <div class="seg"><button class="${modo==="um"?"on":""}" data-modo="um">Um evento</button><button class="${modo==="pl"?"on":""}" data-modo="pl">Planilha de extras</button></div>
+      ${modo==="um"?`
+        <div><label>Curso</label><input id="xCurso" list="dlX" placeholder="Pesquisar curso do cadastro"><datalist id="dlX">${nomes.map(n=>`<option value="${esc(n)}">`).join("")}</datalist></div>
+        <div class="grid2"><div><label>Nº do evento</label><input id="xNum" inputmode="numeric" placeholder="Ex.: 202612001234"></div><div><label>Cidade</label><input id="xCid" placeholder="Ex.: Sorriso"></div></div>
+        <div class="grid2"><div><label>Início</label><input id="xIni" type="date"></div><div><label>Término</label><input id="xFim" type="date"></div></div>
+        <button class="btn" id="xOk" data-write>Incluir</button>`:`
+        <label class="drop"><input type="file" id="xFile" accept=".xlsx,.xls,.csv"><b>📥 Escolher planilha</b><span class="sm muted">Os eventos que já estão no período são ignorados (pelo nº do evento).</span></label>`}
+      <button class="btn ghost" id="xNo">Fechar</button>`);
+    $$("#sheetBody [data-modo]").forEach(b=>b.onclick=()=>incluirEvento(b.dataset.modo));
+    $("#xNo").onclick=closeSheet;
+    if(modo==="um") $("#xOk").onclick=async()=>{
+      const nome=$("#xCurso").value.trim(); const ent=[...S.cursos.entries()].find(([,c])=>c.nome===nome);
+      if(!ent){ toast("Escolha um curso da lista (ou cadastre na aba Cursos)."); return; }
+      let n=$("#xNum").value.trim().replace(/[^\w\-]/g,""); if(!n) n="x"+Date.now().toString(36);
+      const cid=$("#xCid").value.trim(); const f=v=>v?parseISO(v).toLocaleDateString("pt-BR"):"";
+      $("#xOk").disabled=true;
+      const r=await addEventos([{n,t:`${nome} - Nº ${n}${cid?": "+cid:""}`,c:cid,i:f($("#xIni").value),f:f($("#xFim").value),cid:ent[0]}]);
+      if(r&&r.added){ toast("Evento extra incluído."); closeSheet(); } else { if(r&&r.dup) toast("Esse nº de evento já está no período."); $("#xOk").disabled=false; }
+    };
+    else $("#xFile").onchange=async e=>{
+      const file=e.target.files[0]; if(!file) return;
+      try{ const wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});
+        const evs=parseSheet(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null}),file.name);
+        if(!evs.length){ toast("Não achei eventos nessa planilha."); return; }
+        const r=await addEventos(evs);
+        if(r){ toast(r.added?`${r.added} extra${r.added>1?"s":""} incluído${r.added>1?"s":""}${r.dup?` · ${r.dup} já estavam`:""}.`:"Todos esses eventos já estavam no período."); closeSheet(); }
+      }catch(err){ toast("Não consegui ler esse arquivo."); }
+    };
+  }
+  function menuEvento(n){
+    const e=(S.per.eventos||[]).find(x=>x.n===n); if(!e) return;
+    const off=!!(S.per.canc||{})[n]; const id=matchEv(e); const c=id&&S.cursos.get(id);
+    openSheet(`<div class="eyebrow">Evento ${esc(e.n)}${e.x?'<span class="tag">EXTRA</span>':""}${off?'<span class="tag canc">NÃO ENVIAR</span>':""}</div>
+      <h2>${esc(c?c.nome:baseName(e.t))}</h2><div class="muted sm">${esc(e.c||"")}${e.i?" · "+esc(e.i):""}${e.f&&e.f!==e.i?" a "+esc(e.f):""}</div>
+      <button class="btn ${off?"":"danger"}" id="mvCanc" data-write>${off?"Voltar a enviar (entra na conta)":"Não enviar (tirar da conta)"}</button>
+      ${e.x?`<button class="btn ghost" id="mvDel" data-write>Remover este extra da lista</button>`:""}
+      ${c?`<button class="btn ghost" id="mvCurso">Ver cadastro do curso</button>`:""}
+      <button class="btn ghost" id="mvNo">Fechar</button>`);
+    $("#mvNo").onclick=closeSheet;
+    if($("#mvCurso")) $("#mvCurso").onclick=()=>cursoForm(id);
+    $("#mvCanc").onclick=async()=>{ const ok=await write(()=>S.db.collection("periodos").doc(S.perId).update({canc:{[n]: off?null:{by:S.me||"",at:Date.now()}}})); if(ok){ toast(off?"Evento volta para a conta.":"Evento marcado como não enviar."); closeSheet(); } };
+    if($("#mvDel")) $("#mvDel").onclick=async()=>{ const all=S.per.eventos.filter(x=>x.n!==n); const ok=await write(()=>S.db.collection("periodos").doc(S.perId).update({eventos:all,n:all.length})); if(ok){ await write(()=>S.db.collection("pmeta").doc(S.perId).update({n:all.length})); toast("Extra removido."); closeSheet(); } };
+  }
+
+  /* ---------- nomes de pessoas ---------- */
+  let nameReq=null;
+  function who(id){ if(!id) return ""; if(id===S.me) return "você"; return S.names[id]||"…"; }
+  function resolveNames(ids){
+    if(!S.user||!S.user.profiles) return;
+    const miss=[...new Set(ids)].filter(id=>id&&!(id in S.names));
+    if(!miss.length||nameReq) return;
+    nameReq=S.user.profiles(miss).then(ps=>{ miss.forEach(id=>S.names[id]=((ps&&ps[id]&&ps[id].name)||"alguém").split(" ")[0]); nameReq=null; render(); })
+      .catch(()=>{ miss.forEach(id=>S.names[id]="alguém"); nameReq=null; });
+  }
+
+  /* ---------- render: resumo ---------- */
+  const ACC=a=>a==="Chapéu"?'<span class="pill hat">Chapéu</span>':a==="Boné"?'<span class="pill cap">Boné</span>':a==="Vazia"?'<span class="pill">Vazia</span>':'<span class="pill warn">sem tipo</span>';
+  function renderResumo(){
+    const el=$("#v-resumo");
+    if(!S.loaded.p||!S.loaded.c){ el.innerHTML='<div class="card empty"><span class="spin"></span></div>'; return; }
+    if(!S.per){ el.innerHTML=`<div class="card hero stack"><h2>Nenhum período carregado</h2><div class="muted sm">Importe a planilha que você puxa do sistema e o app faz a conta das caixas, bonés, chapéus, kits e materiais.</div><button class="btn" data-go="periodos">Importar planilha</button></div>`; return; }
+    const R=calc(); const done=R.linhas.filter(x=>S.marcas[x.e.n]).length;
+    const c3=R.cx[3]||0, c4=R.cx[4]||0;
+    const fora=R.semCad.length+R.semCaixa.length;
+    let h=`<div class="card hero stack">
+      <div class="row between"><div class="eyebrow">${esc(S.per.titulo)}</div><span class="xs muted">${R.total-R.canc.length} eventos${R.canc.length?` · ${R.canc.length} não enviar`:""}</span></div>
+      <div class="tiles">
+        <div class="tile"><b>${c3}</b><span>caixas 3</span></div>
+        <div class="tile"><b>${c4+R.pote}</b><span>caixas 4</span>${R.pote?`<small>${c4} + ${R.pote} de pote</small>`:""}</div>
+        <div class="tile"><b>${R.linhas.length?Math.round(done/R.linhas.length*100):0}%</b><span>separado</span><small>${done} de ${R.linhas.length}</small></div>
+      </div>
+      <div class="grid2">
+        <div class="tile"><b style="color:var(--cap)">${fmt(R.bone)}</b><span>bonés</span></div>
+        <div class="tile"><b style="color:var(--hat)">${fmt(R.chap)}</b><span>chapéus</span></div>
+      </div>
+      ${metaBlock(R,done)}
+      <div class="grid2"><button class="btn" id="btnCopiar">Copiar resumo</button><button class="btn ghost" id="btnExcel">Baixar Excel</button></div>
+      <button class="btn ghost sm" style="width:100%" id="btnExtra" data-write>+ Incluir evento extra</button>
+    </div>`;
+    if(fora||R.semAc.length) h+=`<button class="note warn" style="text-align:left" data-go="separar" data-sepf="fora"><b>${fora} evento${fora!==1?"s":""} fora da conta</b>${R.semAc.length?` · ${R.semAc.length} sem chapéu/boné definido`:""}. Toque para ver e cadastrar.</button>`;
+    if(Object.keys(E.itens).length){ const SD=saldos(); const {need}=previsao(R); const falt=Object.entries(need).filter(([i,q])=>SD.s[i]!=null&&SD.s[i]<q).length;
+      if(falt) h+=`<button class="note warn" style="text-align:left" data-go="estoque"><b>📦 ${falt} ite${falt>1?"ns":"m"} vão faltar</b> para este período. Toque para ver no Estoque.</button>`; }
+    // caixas
+    const cxs=Object.keys(R.cx).map(Number).sort((a,b)=>a-b);
+    h+=`<div class="card flat"><div class="sec"><h3>Caixas</h3></div><table class="tbl">`;
+    for(const b of cxs){
+      h+=`<tr class="tot"><td>Caixa ${b}</td><td class="n">${R.cx[b]}</td></tr>`;
+      const ks=Object.keys(R.combo).filter(k=>+k.split("|")[0]===b).sort((x,y)=>{const o={"Chapéu":0,"Boné":1,"Vazia":2,"":3}; const [,a1,n1]=x.split("|"),[,a2,n2]=y.split("|"); return (o[a1]-o[a2])||((+n1||0)-(+n2||0));});
+      for(const k of ks){ const [,ac,n]=k.split("|"); h+=`<tr class="sub"><td>${ac||"sem tipo"}${n?` · ${n} alunos`:""}</td><td class="n">${R.combo[k]}</td></tr>`; }
+      if(b===4&&R.pote) h+=`<tr class="sub"><td>+ caixa extra de pote de vidro</td><td class="n">${R.pote}</td></tr><tr class="tot"><td>Total caixa 4</td><td class="n">${c4+R.pote}</td></tr>`;
+    }
+    if(!(4 in R.cx)&&R.pote) h+=`<tr class="tot"><td>Caixa 4 (potes)</td><td class="n">${R.pote}</td></tr>`;
+    h+=`</table></div>`;
+    // kits
+    const kk=Object.keys(R.kits).map(Number).sort((a,b)=>a-b);
+    if(kk.length||R.flip){ h+=`<div class="card flat"><div class="sec"><h3>Kits</h3></div><table class="tbl">${R.flip?`<tr><td>Flip chart · kit de 5<div class="xs muted">${fmt(R.flip*5)} folhas · todas as caixas, menos caixa 4 vazia</div></td><td class="n">${R.flip}</td></tr>`:""}${kk.map(n=>`<tr><td>Kit de caneta de ${n}<div class="xs muted">acompanha boné/chapéu</div></td><td class="n">${R.kits[n]}</td></tr>`).join("")}</table></div>`; }
+    // materiais
+    const bk=Object.keys(R.band).map(Number).sort((a,b)=>a-b);
+    const lk=Object.keys(R.liq).sort();
+    const mk=(o,l)=>Object.keys(o).map(Number).sort((a,b)=>a-b).map(z=>`<tr><td>${l} · kit de ${z}<div class="xs muted">${fmt(o[z]*z)} máscaras</div></td><td class="n">${o[z]}</td></tr>`).join("");
+    if(bk.length||lk.length||Object.keys(R.pff1).length||Object.keys(R.pff2).length){
+      h+=`<div class="card flat"><div class="sec"><h3>Materiais</h3></div><table class="tbl">`;
+      bk.forEach(b=>h+=`<tr><td>Bandejas · pacote de ${b}</td><td class="n">${R.band[b]}</td></tr>`);
+      lk.forEach(k=>{ const [l,v]=k.split("|"); h+=`<tr><td>${esc(l)} · garrafinha de ${fmt(v)} mL</td><td class="n">${R.liq[k]}</td></tr>`; });
+      h+=mk(R.pff1,"Máscara PFF1")+mk(R.pff2,"Máscara PFF2");
+      h+=`</table></div>`;
+    }
+    el.innerHTML=h;
+    $("#btnCopiar").onclick=()=>copiar(R);
+    $("#btnMeta").onclick=editarMeta; $("#btnExtra").onclick=()=>incluirEvento();
+    $("#btnExcel").onclick=()=>excel(R);
+  }
+  function textoResumo(R){
+    const L=[`📦 ${S.per.titulo} — ${R.total-R.canc.length} eventos`,""];
+    for(const b of Object.keys(R.cx).map(Number).sort((a,b)=>a-b)){
+      L.push(`*Caixa ${b}: ${R.cx[b]+(b===4?R.pote:0)}*`+(b===4&&R.pote?` (${R.cx[b]} + ${R.pote} de pote)`:""));
+      Object.keys(R.combo).filter(k=>+k.split("|")[0]===b).sort().forEach(k=>{ const [,ac,n]=k.split("|"); L.push(`  • ${ac||"sem tipo"}${n?` ${n} alunos`:""}: ${R.combo[k]}`); });
+    }
+    L.push("",`Bonés: ${fmt(R.bone)} · Chapéus: ${fmt(R.chap)}`);
+    if(R.flip) L.push(`Flip chart: ${R.flip} kits de 5 (${fmt(R.flip*5)} folhas)`);
+    const kk=Object.keys(R.kits).map(Number).sort((a,b)=>a-b); if(kk.length) L.push("Kits de caneta: "+kk.map(n=>`${R.kits[n]} de ${n}`).join(" · "));
+    const bk=Object.keys(R.band).map(Number).sort((a,b)=>a-b); if(bk.length) L.push("Bandejas: "+bk.map(b=>`${R.band[b]} pct de ${b}`).join(" · "));
+    Object.keys(R.liq).sort().forEach(k=>{ const [l,v]=k.split("|"); L.push(`${l}: ${R.liq[k]} garrafinhas de ${fmt(v)} mL`); });
+    for(const [o,l] of [[R.pff1,"PFF1"],[R.pff2,"PFF2"]]) Object.keys(o).map(Number).sort((a,b)=>a-b).forEach(z=>L.push(`${l}: ${o[z]} kits de ${z} (${fmt(o[z]*z)} máscaras)`));
+    return L.join("\n");
+  }
+  function copiar(R){ navigator.clipboard.writeText(textoResumo(R)).then(()=>toast("Resumo copiado. Cole no WhatsApp ou e-mail."),()=>toast("Não deu para copiar neste aparelho.")); }
+  async function excel(R){
+    const dl=await useCap("downloads");
+    if(!dl||!window.XLSX){ toast("Download indisponível aqui. Use “Copiar resumo”."); return; }
+    const wb=XLSX.utils.book_new();
+    const res=textoResumo(R).split("\n").map(l=>[l.replace(/\*/g,"")]);
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(res),"Resumo");
+    const order={"Chapéu":0,"Boné":1,"Vazia":2};
+    const rows=[["Nº do Evento","Curso","Cidade","Início","Término","Caixa","Chapéu/Boné/Vazia","Alunos","Pote","Bandeja","Urucum","PFF1","PFF2","Ácido Lático","Carmim","Cloreto","Alizarol","Separado"]];
+    [...R.linhas].sort((a,b)=>(a.c.caixa-b.c.caixa)||((order[a.c.ac]??3)-(order[b.c.ac]??3))||((a.c.alunos||0)-(b.c.alunos||0))||a.c.nome.localeCompare(b.c.nome)).forEach(({e,c})=>rows.push([e.n,c.nome,e.c,e.i,e.f,c.caixa,c.ac||"",c.alunos||"",c.pote=="1"?"1 cx 267":c.pote?"Sim":"Não",c.bandeja||"",c.uru||"",c.pff1||"",c.pff2||"",c.acido||"",c.carmim||"",c.cloreto||"",c.alizarol||"",S.marcas[e.n]?"Sim":""]));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),"Eventos");
+    const fora=[["Nº do Evento","Evento","Motivo"]]; R.semCad.forEach(e=>fora.push([e.n,e.t,"Curso não cadastrado"])); R.semCaixa.forEach(({e})=>fora.push([e.n,e.t,"Sem caixa no cadastro"]));
+    R.canc.forEach(e=>fora.push([e.n,e.t,"Não enviar"]));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(fora),"Fora da conta");
+    const data=new Blob([XLSX.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    try{ await dl.save({filename:("Distribuicao "+S.per.titulo).replace(/[\/\\:*?"<>|]/g,"-")+".xlsx",data}); }catch(e){ if(e&&e.code!=="cancelled") toast("O download não foi feito."); }
+  }
+
+  /* ---------- render: separar ---------- */
+  const openGroups=new Set();
+  function renderSeparar(){
+    const el=$("#v-separar");
+    if(!S.per){ el.innerHTML=`<div class="card empty">Importe um período primeiro.</div>`; return; }
+    const R=calc();
+    const fora=R.semCad.length+R.semCaixa.length;
+    const filters=[["todos","Tudo"],["3","Caixa 3"],["4","Caixa 4"],...Object.keys(R.cx).filter(b=>b!=="3"&&b!=="4").map(b=>[b,"Caixa "+b]),["pend","Falta separar"],...(fora?[["fora",`Fora da conta (${fora})`]]:[]),...(R.canc.length?[["canc",`Não enviar (${R.canc.length})`]]:[])];
+    let h=`<div class="row between"><h2>Separação</h2><div class="row" style="gap:8px"><span class="sm muted">${R.linhas.filter(x=>S.marcas[x.e.n]).length}/${R.linhas.length}</span><button class="btn sm" data-extra="1" data-write>+ Extra</button></div></div>
+      <div class="chips" id="sepChips">${filters.map(([k,l])=>`<button class="chip ${S.sepF===k?"on":""}" data-sepf="${k}">${l}</button>`).join("")}</div>`;
+    if(S.sepF==="canc"){
+      h+=`<div class="note sm">Eventos marcados como “não enviar”. Eles não entram na conta. Toque para voltar a enviar.</div><div class="card flat">`+
+        R.canc.map(e=>{ const id=matchEv(e),c=id&&S.cursos.get(id); return `<button class="ev off" data-evmenu="${esc(e.n)}"><span class="main"><b>${esc(c?c.nome:baseName(e.t))}</b> · ${esc(e.c||"")} · ${esc(e.n)}<span>${esc(e.i)}</span></span></button>`; }).join("")+`</div>`;
+      el.innerHTML=h; return;
+    }
+    if(S.sepF==="fora"){
+      h+=`<div class="note sm">Esses eventos não entraram na conta. Cadastre o curso, ligue a um curso que já existe (quando é só o nome que veio diferente) ou preencha a caixa.</div><div class="card flat">`;
+      const gm=new Map(); R.semCad.forEach(e=>{ const n=baseName(e.t); if(!gm.has(n)) gm.set(n,[]); gm.get(n).push(e); });
+      for(const [n,es] of gm) h+=`<button class="li" data-novo="${esc(n)}"><span class="main"><span class="t">${esc(n)}</span><span class="s">Não cadastrado · ${es.length} evento${es.length>1?"s":""} · ${es.map(e=>esc(e.n)).join(", ")}</span></span><span class="pill warn">Cadastrar</span></button>`;
+      const gc=new Map(); R.semCaixa.forEach(x=>{ if(!gc.has(x.id)) gc.set(x.id,[]); gc.get(x.id).push(x.e); });
+      for(const [id,es] of gc) h+=`<button class="li" data-curso="${esc(id)}"><span class="main"><span class="t">${esc(S.cursos.get(id).nome)}</span><span class="s">Sem caixa no cadastro · ${es.length} evento${es.length>1?"s":""}</span></span><span class="pill warn">Preencher</span></button>`;
+      const ga=new Map(); R.semAc.forEach(x=>{ if(!ga.has(x.id)) ga.set(x.id,[]); ga.get(x.id).push(x.e); });
+      for(const [id,es] of ga) h+=`<button class="li" data-curso="${esc(id)}"><span class="main"><span class="t">${esc(S.cursos.get(id).nome)}</span><span class="s">Entrou na conta, mas sem chapéu/boné/vazia · ${es.length} evento${es.length>1?"s":""}</span></span><span class="pill warn">Preencher</span></button>`;
+      if(!gm.size&&!gc.size&&!ga.size) h+=`<div class="empty">Tudo certo, nenhum evento fora da conta. 👍</div>`;
+      el.innerHTML=h+`</div>`; return;
+    }
+    // grupos: caixa > tipo/alunos > curso
+    let L=R.linhas;
+    if(/^\d+$/.test(S.sepF)) L=L.filter(x=>String(x.c.caixa)===S.sepF);
+    const bands=new Map();
+    const o={"Chapéu":0,"Boné":1,"Vazia":2,"":3};
+    for(const x of L){
+      const bk=x.c.caixa+"|"+(x.c.ac||"")+"|"+(x.c.alunos||"");
+      if(!bands.has(bk)) bands.set(bk,new Map());
+      const g=bands.get(bk); if(!g.has(x.id)) g.set(x.id,[]); g.get(x.id).push(x.e);
+    }
+    const keys=[...bands.keys()].sort((x,y)=>{const [b1,a1,n1]=x.split("|"),[b2,a2,n2]=y.split("|"); return (b1-b2)||(o[a1]-o[a2])||((+n1||0)-(+n2||0));});
+    let any=false;
+    for(const bk of keys){
+      const [b,ac,n]=bk.split("|"); const g=bands.get(bk);
+      let tot=0,dn=0; for(const es of g.values()){ tot+=es.length; dn+=es.filter(e=>S.marcas[e.n]).length; }
+      const groups=[...g.entries()].sort((a,b2)=>S.cursos.get(a[0]).nome.localeCompare(S.cursos.get(b2[0]).nome,"pt-BR"));
+      const vis=groups.filter(([,es])=>S.sepF!=="pend"||es.some(e=>!S.marcas[e.n]));
+      if(!vis.length) continue; any=true;
+      h+=`<div class="card flat"><div class="bandhead"><div class="row" style="gap:8px"><h3>Caixa ${b}</h3>${ACC(ac)}${n?`<span class="pill">${n} alunos</span>`:""}</div><span class="sm muted"><b style="color:var(--text)">${dn}</b>/${tot}</span></div>
+        <div style="padding:0 16px 8px"><div class="prog"><i style="width:${tot?dn/tot*100:0}%"></i></div></div>`;
+      for(const [id,es] of vis){
+        const c=S.cursos.get(id); const d=es.filter(e=>S.marcas[e.n]).length; const gk=bk+"#"+id;
+        const extra=[poteExtra(id,c)?"+1 caixa de pote":c.pote?"pote (sem caixa extra)":"",c.bandeja?`bandeja ${c.bandeja}`:""].filter(Boolean).join(" · ");
+        h+=`<div class="grp ${openGroups.has(gk)?"open":""}" data-gk="${esc(gk)}">
+          <div class="head"><button class="ck ${d===es.length?"on":d?"part":""}" data-all="${esc(gk)}" aria-label="Marcar todos">${CHECK}</button>
+            <button class="main" data-toggle="${esc(gk)}" style="text-align:left"><div style="font-weight:700">${esc(c.nome)}</div><div class="xs muted">${es.length} evento${es.length>1?"s":""} · ${d} separado${d!==1?"s":""}${extra?" · "+esc(extra):""}</div></button>
+            <span style="font-family:var(--display);font-weight:800;font-size:20px">${es.length}</span></div>
+          <div class="evs">${es.sort((a,b2)=>String(a.c).localeCompare(String(b2.c))).map(e=>{ const m=S.marcas[e.n]; return `<div class="ev"><button class="ck ${m?"on":""}" data-ev="${esc(e.n)}" aria-label="Marcar separado">${CHECK}</button><button class="main" data-ev="${esc(e.n)}" style="text-align:left"><b>${esc(e.c||"—")}</b> · ${esc(e.n)}${e.x?'<em class="tag">EXTRA</em>':""}<span>${esc(e.i)}${e.f&&e.f!==e.i?" a "+esc(e.f):""}${m?` · separado por ${esc(who(m.by))}`:""}</span></button><button class="more" data-evmenu="${esc(e.n)}" aria-label="Opções do evento">⋯</button></div>`; }).join("")}</div>
+        </div>`;
+      }
+      h+=`</div>`;
+    }
+    if(!any) h+=`<div class="card empty">${S.sepF==="pend"?"Tudo separado! 🎉":"Nada aqui."}</div>`;
+    el.innerHTML=h;
+    resolveNames(Object.values(S.marcas).filter(Boolean).map(m=>m.by));
+  }
+
+  /* ---------- render: cursos ---------- */
+  function renderCursos(){
+    const all=[...S.cursos.entries()].map(([id,c])=>({id,...c})).sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR"));
+    const fs=[["todos","Todos"],["3","Caixa 3"],["4","Caixa 4"],["outras","Outras"],["sem","Sem caixa"]];
+    $("#cursoChips").innerHTML=fs.map(([k,l])=>`<button class="chip ${S.cursoF===k?"on":""}" data-cf="${k}">${l}</button>`).join("");
+    const q=key($("#qCurso").value);
+    let L=all;
+    if(S.cursoF==="3"||S.cursoF==="4") L=L.filter(c=>String(c.caixa)===S.cursoF);
+    else if(S.cursoF==="outras") L=L.filter(c=>c.caixa&&c.caixa!==3&&c.caixa!==4);
+    else if(S.cursoF==="sem") L=L.filter(c=>!c.caixa);
+    if(q) L=L.filter(c=>key(c.nome).includes(q)||(c.aliases||[]).some(a=>key(a).includes(q)));
+    $("#listaCursos").innerHTML = L.length ? L.slice(0,400).map(c=>`<button class="li" data-curso="${esc(c.id)}">
+      <span class="main"><span class="t">${esc(c.nome)}</span><span class="s">${c.caixa?`Caixa ${c.caixa}`:"Sem caixa"}${c.ac?" · "+c.ac:""}${c.alunos?` · ${c.alunos} alunos`:""}${c.pote==="1"?" · 1 cx pote 267":c.pote?" · pote":""}${c.bandeja?` · bandeja ${c.bandeja}`:""}</span></span>
+      <span class="q" style="color:${c.caixa?"var(--text)":"var(--muted)"}">${c.caixa||"–"}</span></button>`).join("")
+      : `<div class="empty">${!S.loaded.c?'<span class="spin"></span>':"Nenhum curso encontrado."}</div>`;
+  }
+
+  /* ---------- render: períodos ---------- */
+  function renderPeriodos(){
+    const el=$("#v-periodos");
+    let h=`<h2>Períodos</h2>
+      <label class="drop" data-write-label><input type="file" id="fileIn" accept=".xlsx,.xls,.csv"><b>📥 Importar planilha do sistema</b><span class="sm muted">Escolha o Excel do período (o mesmo que você puxa do sistema)</span></label>`;
+    if(S.periodos.length){
+      h+=`<div class="card flat">${S.periodos.map(p=>`<button class="li" data-per="${esc(p.id)}"><span class="main"><span class="t">${esc(p.titulo)}</span><span class="s">${p.n} eventos${p.meta?` · 🎯 meta ${brDate(p.meta)}`:""} · importado ${esc(new Date(p.criadoEm).toLocaleDateString("pt-BR"))}${p.por?" por "+esc(who(p.por)):""}</span></span>${p.id===S.perId?'<span class="pill ok">Aberto</span>':""}</button>`).join("")}</div>`;
+      resolveNames(S.periodos.map(p=>p.por));
+    } else if(S.loaded.p) h+=`<div class="card empty">Nenhum período importado ainda.</div>`;
+    h+=`<div class="card stack"><h3>🔄 Dados do app</h3><div class="sm muted">Exporta todos os registros (cursos, períodos, estoque) num arquivo .json, que pode ser importado no outro app.</div><button class="btn ghost" id="btnExpJ">Exportar dados (.json)</button>${STANDALONE?`<label class="btn ghost" style="cursor:pointer">Importar dados (.json)<input type="file" id="impJ" accept=".json" style="display:none"></label><button class="btn ghost sm" style="width:100%" id="btnSair">Sair (trocar usuário)</button>`:""}</div>`;
+    h+=`<div class="card stack"><h3>☁️ Backup</h3><div class="sm muted">Os dados já ficam salvos na nuvem. Este botão baixa uma cópia completa em Excel (cursos, kits, itens, saldos, lotes, movimentos e períodos) para guardar no computador ou no drive do setor. Sugestão: 1 vez por mês.</div><button class="btn ghost" id="btnBackup">Baixar backup completo</button></div>`;
+    el.innerHTML=h;
+    $("#btnBackup").onclick=backup; $("#btnExpJ").onclick=exportarTudo;
+    if($("#impJ")) $("#impJ").onchange=e=>{ const f=e.target.files[0]; if(f) importarTudo(f); e.target.value=""; };
+    if($("#btnSair")) $("#btnSair").onclick=sair;
+    $("#fileIn").onchange=e=>{ const f=e.target.files[0]; if(f) importar(f); e.target.value=""; };
+  }
+
+  function render(){
+    renderResumo(); renderSeparar(); renderCursos(); renderPeriodos(); if(typeof renderEstoque==="function"&&document.activeElement?.id!=="estQ"&&!document.activeElement?.dataset?.cnt) renderEstoque();
+    $("#perBtn").textContent = S.per ? "📅 "+S.per.titulo : "📅 Período";
+    $$("[data-write]").forEach(b=>b.disabled=S.canWrite===false);
+    if(sheetRefresh) sheetRefresh();
+  }
+
+  /* ---------- importar ---------- */
+  function parseSheet(rows, fname){
+    // acha cabeçalho e colunas
+    let hi=rows.findIndex(r=>r&&r.some(c=>/t[ií]tulo evento|nome do evento|^curso/i.test(String(c||"").trim())));
+    let start=hi>=0?hi+1:0; const H=(hi>=0?rows[hi]:[]).map(c=>String(c||"").toLowerCase().trim());
+    const find=re=>H.findIndex(h=>re.test(h));
+    let ct=find(/t[ií]tulo evento|nome do evento|^curso/), cn=find(/n.{0,3}do evento|n[uú]mero do evento/), ci=find(/in[ií]/), cf=find(/t[ée]r/), cm=find(/munic/);
+    if(ct<0){ // sem cabeçalho: coluna com mais "Nº"
+      let best=-1,bc=0; const w=Math.max(...rows.map(r=>r?r.length:0));
+      for(let j=0;j<w;j++){ const k=rows.filter(r=>r&&/N\s*[º°]\s*\d/.test(String(r[j]||""))).length; if(k>bc){bc=k;best=j;} }
+      ct=best; start=0;
+    }
+    if(ct<0) return [];
+    const fmtD=v=>v instanceof Date?v.toLocaleDateString("pt-BR",{timeZone:"UTC"}):String(v??"").trim();
+    const out=[], seen=new Set();
+    for(const r of rows.slice(start)){
+      if(!r) continue; const t=clean(r[ct]); if(!t||/^total$/i.test(t)) continue;
+      let n=cn>=0?String(r[cn]??"").trim():""; if(!n){ const m=t.match(/[º°]\s*([\d\-]+)/); n=m?m[1]:""; }
+      if(!n) n="s"+out.length;
+      if(seen.has(n)) continue; seen.add(n);
+      const mc=t.match(/:\s*([^:]+)$/);
+      out.push({n:n.replace(/[^\w\-]/g,""),t,c:cm>=0&&r[cm]?clean(r[cm]):(mc?mc[1].trim():""),i:ci>=0?fmtD(r[ci]):"",f:cf>=0?fmtD(r[cf]):""});
+    }
+    return out;
+  }
+  function tituloDe(fname){
+    let s=fname.replace(/\.[^.]+$/,"").replace(/^[0-9a-f]{8}-/,"").replace(/_/g," ");
+    const m=s.match(/(\d{2})[-\/](\d{2})\D+(\d{2})[-\/](\d{2})[-\/](\d{4})/);
+    return m?`${m[1]}/${m[2]} a ${m[3]}/${m[4]}/${m[5]}`:s.trim();
+  }
+  async function importar(file){
+    if(!window.XLSX){ toast("Não carreguei o leitor de Excel. Confira a internet."); return; }
+    try{
+      const buf=await file.arrayBuffer();
+      const wb=XLSX.read(buf,{type:"array",cellDates:true});
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null});
+      const evs=parseSheet(rows,file.name);
+      if(!evs.length){ toast("Não achei eventos nessa planilha."); return; }
+      let sem=0; evs.forEach(e=>{ if(!match(e.t)) sem++; });
+      openSheet(`<h2>Importar período</h2>
+        <div class="tiles"><div class="tile"><b>${evs.length}</b><span>eventos</span></div><div class="tile"><b>${evs.length-sem}</b><span>cursos reconhecidos</span></div><div class="tile"><b style="color:${sem?"var(--warn)":"inherit"}">${sem}</b><span>não cadastrados</span></div></div>
+        <div><label>Nome do período</label><input id="perT" value="${esc(tituloDe(file.name))}"></div>
+        ${sem?`<div class="note warn sm">Os não cadastrados aparecem em <b>Separar → Fora da conta</b> para você cadastrar depois.</div>`:""}
+        <button class="btn" id="perOk" data-write>Salvar e abrir</button><button class="btn ghost" id="perNo">Cancelar</button>`);
+      $("#perNo").onclick=closeSheet;
+      $("#perOk").onclick=async()=>{
+        const titulo=$("#perT").value.trim()||tituloDe(file.name);
+        if(JSON.stringify(evs).length>240000){ toast("Planilha grande demais para um período. Divida em duas."); return; }
+        $("#perOk").disabled=true;
+        const ref=S.db.collection("periodos").doc();
+        const meta={titulo,criadoEm:Date.now(),por:S.me||"",n:evs.length};
+        let ok=await write(()=>ref.set({...meta,eventos:evs}));
+        if(ok) ok=await write(()=>S.db.collection("pmeta").doc(ref.id).set(meta));
+        if(ok){ await write(()=>S.db.doc("periodos/"+ref.id+"/marcas/m").set({s:{}})); abrirPeriodo(ref.id); closeSheet(); go("resumo"); toast("Período importado."); }
+        else $("#perOk").disabled=false;
+      };
+    }catch(e){ toast("Não consegui ler esse arquivo."); }
+  }
+
+  /* ---------- curso: editar / novo / ligar ---------- */
+  function cursoForm(id, nomeNovo){
+    const c=id?S.cursos.get(id):{nome:nomeNovo||""};
+    const opt=(v,list)=>list.map(x=>`<button class="${String(c[v]??"")===String(x)?"on":""}" data-f="${v}" data-v="${x}">${x}</button>`).join("");
+    const n=(f,l,u)=>`<div><label>${l}${u?` (${u})`:""}</label><input data-num="${f}" type="number" inputmode="decimal" step="any" min="0" placeholder="—" value="${c[f]??""}"></div>`;
+    const evN = S.per ? S.per.eventos.filter(e=>id?match(e.t)===id:false).length : 0;
+    openSheet(`<div class="eyebrow">${id?"Curso cadastrado":"Novo curso"}${evN?` · ${evN} evento${evN>1?"s":""} neste período`:""}</div>
+      <div><label>Nome do curso (como vem na planilha)</label><input id="cfNome" value="${esc(c.nome)}"></div>
+      ${!id&&nomeNovo?`<div class="card stack" style="padding:12px"><div class="sm"><b>É o mesmo curso de outro nome?</b> Ligue a um curso que já existe e ele passa a contar junto.</div><input id="cfLiga" list="dlC" placeholder="Pesquisar curso existente"><datalist id="dlC">${[...S.cursos.values()].map(x=>`<option value="${esc(x.nome)}">`).join("")}</datalist><button class="btn ghost sm" style="width:100%" id="cfLigaOk" data-write>Ligar a esse curso</button></div><div class="eyebrow" style="text-align:center">ou cadastre como curso novo</div>`:""}
+      <div><label>Caixa</label><div class="seg">${opt("caixa",[1,2,3,4,5])}</div></div>
+      <div><label>Chapéu / Boné / Vazia</label><div class="seg">${opt("ac",["Chapéu","Boné","Vazia"])}</div></div>
+      <div class="grid2"><div><label>Pote de vidro</label><div class="seg"><button class="${c.pote&&c.pote!=="1"?"on":""}" data-f="pote" data-v="1">Sim (+caixa)</button><button class="${c.pote==="1"?"on":""}" data-f="pote" data-v="u">1 cx 267</button><button class="${c.pote?"":"on"}" data-f="pote" data-v="0">Não</button></div></div>
+        <div><label>Bandeja</label><div class="seg">${opt("bandeja",[10,20,30])}</div></div></div>
+      <div><label>Nº de alunos</label><div class="seg">${opt("alunos",[6,7,8,10,15,20])}</div><input id="cfAlunosOutro" type="number" inputmode="numeric" min="1" step="1" placeholder="Outro número de alunos (digite aqui)" value="${c.alunos&&![6,7,8,10,15,20].includes(+c.alunos)?c.alunos:""}" style="margin-top:8px"></div>
+      <div class="grid2">${n("pff1","PFF1 · kit de","un")}${n("pff2","PFF2 · kit de","un")}</div>
+      <div class="eyebrow">Líquidos · tamanho da garrafinha (mL)</div>
+      <div class="grid3">${n("uru","Urucum")}${n("acido","Ác. Lático")}${n("cloreto","Cloreto")}${n("carmim","Carmim")}${n("alizarol","Alizarol")}</div>
+      ${id&&(c.aliases||[]).length?`<div class="xs muted">Também aparece como: ${c.aliases.map(esc).join(" · ")}</div>`:""}
+      ${id?(()=>{ const k=kitDe(id); return k?`<div class="card flat"><div class="eyebrow" style="padding:8px 16px 0">Kit do aluno (sistema) · por evento</div><table class="tbl">${k.map(([i,q])=>`<tr><td style="font-size:13px">${esc(itemNome(i))}</td><td class="n" style="font-size:14px">${fmtq(q)}</td></tr>`).join("")}</table></div>`:`<div class="xs muted">Este curso ainda não tem kit cadastrado (só a caixa entra no estoque).</div>`; })():""}
+      <button class="btn" id="cfSave" data-write>${id?"Salvar":"Cadastrar curso"}</button>
+      ${id?`<button class="btn danger sm" style="width:100%" id="cfDel" data-write>Excluir curso</button>`:""}
+      <button class="btn ghost" id="cfNo">Fechar</button>`);
+    const st={caixa:c.caixa??null,ac:c.ac??null,pote:c.pote==="1"?"1":!!c.pote,bandeja:c.bandeja??null,alunos:c.alunos??null};
+    $("#cfAlunosOutro").oninput=()=>{ if($("#cfAlunosOutro").value){ st.alunos=null; $$('#sheetBody .seg button[data-f="alunos"]').forEach(x=>x.classList.remove("on")); } };
+    $$("#sheetBody .seg button").forEach(b=>b.onclick=()=>{
+      const f=b.dataset.f; let v=b.dataset.v;
+      if(f==="pote"){ st.pote= v==="u"?"1": v==="1"; } else { v=f==="ac"?v:+v; st[f]= st[f]===v ? null : v; }
+      if(f==="alunos") $("#cfAlunosOutro").value="";
+      $$(`#sheetBody .seg button[data-f="${f}"]`).forEach(x=>x.classList.toggle("on", f==="pote" ? (x.dataset.v==="u"?st.pote==="1":x.dataset.v==="1"?st.pote===true:!st.pote) : String(st[f])===x.dataset.v));
+    });
+    $("#cfNo").onclick=closeSheet;
+    if($("#cfLigaOk")) $("#cfLigaOk").onclick=async()=>{
+      const alvo=[...S.cursos.entries()].find(([,x])=>x.nome===$("#cfLiga").value.trim());
+      if(!alvo){ toast("Escolha um curso da lista."); return; }
+      const al=[...(alvo[1].aliases||[]),nomeNovo];
+      const ok=await write(()=>S.db.collection("cursos").doc(alvo[0]).update({aliases:al}));
+      if(ok){ toast("Ligado a "+alvo[1].nome); closeSheet(); }
+    };
+    $("#cfSave").onclick=async()=>{
+      const nome=$("#cfNome").value.trim(); if(!nome){ toast("Dê um nome ao curso."); return; }
+      const dup=[...S.cursos.entries()].find(([k,x])=>k!==id&&key(x.nome)===key(nome)); if(dup){ toast("Já existe um curso com esse nome."); return; }
+      const outro=+$("#cfAlunosOutro").value;
+      const data={nome,caixa:st.caixa,ac:st.ac,pote:st.pote,bandeja:st.bandeja,alunos:outro>0?Math.round(outro):st.alunos};
+      $$("#sheetBody [data-num]").forEach(i=>{ const v=i.value.trim().replace(",","."); data[i.dataset.num]= v===""?null:+v; });
+      $("#cfSave").disabled=true;
+      let ok;
+      if(id){ const al=c.aliases||[]; if(key(nome)!==key(c.nome)&&!al.includes(c.nome)) data.aliases=[...al,c.nome]; ok=await write(()=>S.db.collection("cursos").doc(id).update(data)); }
+      else ok=await write(()=>S.db.collection("cursos").doc().set({...data,aliases:[]}));
+      if(ok){ toast(id?"Curso salvo.":"Curso cadastrado."); closeSheet(); } else $("#cfSave").disabled=false;
+    };
+    if($("#cfDel")) $("#cfDel").onclick=()=>confirmar("Excluir "+c.nome+"?","Os eventos desse curso vão aparecer como “não cadastrados”.","Excluir",async()=>{ const ok=await write(()=>S.db.collection("cursos").doc(id).delete()); if(ok){ toast("Curso excluído."); closeSheet(); } });
+  }
+
+  function escolherPeriodo(){
+    if(!S.periodos.length){ go("periodos"); return; }
+    openSheet(`<h2>Escolher período</h2><div class="card flat">${S.periodos.map(p=>`<button class="li" data-per="${esc(p.id)}"><span class="main"><span class="t">${esc(p.titulo)}</span><span class="s">${p.n} eventos</span></span>${p.id===S.perId?'<span class="pill ok">Aberto</span>':""}</button>`).join("")}</div>
+      ${S.per?`<button class="btn danger sm" style="width:100%" id="perDel" data-write>Excluir o período aberto</button>`:""}<button class="btn ghost" id="pClose">Fechar</button>`);
+    $("#pClose").onclick=closeSheet;
+    if($("#perDel")) $("#perDel").onclick=()=>confirmar("Excluir "+S.per.titulo+"?",(S.per.fin?"A baixa de estoque deste período também é desfeita (o material volta para o saldo). ":"")+"Some para todo mundo, junto com as marcações de separado. O cadastro de cursos não muda.","Excluir período",async()=>{
+      const id=S.perId;
+      const bx=E.movs.filter(m=>m.tipo==="baixa"&&m.per===id).map(m=>m.id); if(S.per&&S.per.fin&&S.per.fin.mov&&!bx.includes(S.per.fin.mov)) bx.push(S.per.fin.mov);
+      for(const mid of bx){ await write(()=>S.db.collection("estoque").doc(mid).delete()); }
+      const ok=await write(()=>S.db.collection("periodos").doc(id).delete());
+      if(ok){ await write(()=>S.db.collection("pmeta").doc(id).delete()); await write(()=>S.db.doc("periodos/"+id+"/marcas/m").delete()); S.perId=null; S.per=null; toast("Período excluído."); closeSheet(); }
+    });
+  }
+
+  /* ---------- marcas ---------- */
+  async function marcar(nums, on){
+    if(S.canWrite===false){ toast("Você só tem acesso de leitura."); return; }
+    const patch={}; nums.forEach(n=>{ patch[n]= on?{by:S.me||"",at:Date.now()}:null; S.marcas[n]=patch[n]; });
+    renderSeparar(); renderResumo();
+    await write(()=>S.db.doc("periodos/"+S.perId+"/marcas/m").update({s:patch}).catch(async e=>{ if(e&&e.code==="invalid_argument"){ await S.db.doc("periodos/"+S.perId+"/marcas/m").set({s:{...S.marcas}}); } else throw e; }));
+  }
+
+  /* ---------- folha ---------- */
+  let sheetRefresh=null;
+  function openSheet(html){ $("#sheetBody").innerHTML=html; $("#shade").classList.add("on"); $("#sheet").classList.add("on"); $("#sheet").scrollTop=0; $$("#sheetBody [data-write]").forEach(b=>b.disabled=S.canWrite===false); }
+  function closeSheet(){ $("#shade").classList.remove("on"); $("#sheet").classList.remove("on"); sheetRefresh=null; }
+  $("#shade").onclick=closeSheet;
+  function confirmar(t,txt,btn,cb){ openSheet(`<h2>${esc(t)}</h2><div class="muted">${esc(txt)}</div><button class="btn danger" id="cOk">${esc(btn)}</button><button class="btn ghost" id="cNo">Cancelar</button>`); $("#cOk").onclick=async()=>{ $("#cOk").disabled=true; await cb(); }; $("#cNo").onclick=closeSheet; }
+
+  /* ---------- escrita ---------- */
+  async function write(fn){
+    if(!S.db){ toast("Sem conexão com os dados."); return false; }
+    try{ await fn(); return true; }
+    catch(e){
+      if(e&&e.code==="unavailable"){ await new Promise(r=>setTimeout(r,700)); try{ await fn(); return true; }catch(e2){ e=e2; } }
+      if(e&&e.code==="invalid_argument"&&S.canWrite===null){ S.canWrite=false; render(); toast("Você só tem acesso de leitura. Peça acesso de Colaborador."); return false; }
+      if(e&&e.code==="quota_exceeded"){ toast("O banco de dados encheu. Exclua períodos antigos."); return false; }
+      toast("Não deu para salvar. Tente de novo."); return false;
+    }
+  }
+
+  /* ================= ESTOQUE ================= */
+  const BLOCOS={A:"Alto giro (kit do aluno e caixas)",B:"Odontológico",C:"Saúde e inseminação",D:"Agroindústria e embalagens",E:"EPIs",F:"Programas",G:"Papelaria e outros",H:"Equinos e campo"};
+  const BL_ROT=["B","C","D","E","F","G","H"];
+  const E={itens:{},caixas:{},kits:{},movs:[],cont:null,loaded:false,sub:"prev",q:"",f:"todos",errCat:false};
+  async function loadCatalog(){
+    try{ const [a,b]=await Promise.all([fetch("estoque_itens.json").then(r=>r.json()),fetch("estoque_kits.json").then(r=>r.json())]);
+      E.itens=a.itens||{}; E.caixas=a.caixas||{}; E.kits=b.kits||{}; }catch(e){ E.errCat=true; }
+    renderEstoque();
+  }
+  const itemNome=id=>(E.itens[id]&&E.itens[id].nome)||id;
+  const kitDe=id=>{ const c=S.cursos.get(id); return (c&&Array.isArray(c.kit))?c.kit:(E.kits[id]||null); };
+  function saldos(){
+    const s={}, lots={}; const ms=[...E.movs].sort((a,b)=>(a.em||0)-(b.em||0));
+    let seq=0; const last={}, cons={};
+    const fefo=(id,q)=>{ const L=(lots[id]||[]).sort((a,b)=>(a.val||"9999").localeCompare(b.val||"9999")); for(const l of L){ if(q<=0) break; const t=Math.min(l.q,q); l.q-=t; q-=t; } lots[id]=L.filter(l=>l.q>1e-9); };
+    const fit=(id,f)=>{ const tot=(lots[id]||[]).reduce((a,l)=>a+l.q,0); if(f<tot) fefo(id,tot-f); else if(f>tot&&E.itens[id]&&E.itens[id].val){ (lots[id]=lots[id]||[]).push({lote:"sem lote",val:null,q:f-tot}); } };
+    for(const m of ms){
+      const it=m.itens||{};
+      if(m.tipo==="contagem"){ seq++; for(const id in it){ s[id]=+it[id].f; last[id]=seq; fit(id,+it[id].f); } }
+      else if(m.tipo==="ajuste"){ for(const id in it){ s[id]=+it[id]; fit(id,+it[id]); } }
+      else if(m.tipo==="entrada"){ for(const id in it){ if(s[id]!=null) s[id]+= +it[id]; if(m.lote||m.val) (lots[id]=lots[id]||[]).push({lote:m.lote||"—",val:m.val||null,q:+it[id]}); } }
+      else if(m.tipo==="lote"){ for(const id in it){ const L=(lots[id]=lots[id]||[]); let q=+it[id]; for(const l of L){ if(q<=0) break; if(l.lote==="sem lote"){ const t=Math.min(l.q,q); l.q-=t; q-=t; } } lots[id]=L.filter(l=>l.q>1e-9); lots[id].push({lote:m.lote||"—",val:m.val||null,q:+it[id]}); } }
+      else if(m.tipo==="baixa"){ for(const id in it){ if(s[id]!=null) s[id]-= +it[id]; fefo(id,+it[id]); (cons[id]=cons[id]||[]).push(+it[id]); } }
+    }
+    for(const id in lots) if(s[id]!=null) fit(id,s[id]);
+    return {s,seq,last,lots,cons};
+  }
+  // consumo médio por programação (últimas 3 baixas; sem histórico usa a previsão do período aberto)
+  function cobertura(SD,id,needNow){
+    const c=(SD.cons[id]||[]).slice(-3); const med=c.length?c.reduce((a,b)=>a+b,0)/c.length:(needNow||0);
+    if(SD.s[id]==null||!(med>0)) return null; return SD.s[id]/med;
+  }
+  const hoje0=()=>{ const d=new Date(); d.setHours(0,0,0,0); return d; };
+  function lotesAlerta(SD){
+    const out=[]; const h=hoje0();
+    for(const id in SD.lots) for(const l of SD.lots[id]){ if(!l.val) continue; const dias=Math.round((parseISO(l.val)-h)/864e5); if(dias<=60) out.push({id,...l,dias}); }
+    return out.sort((a,b)=>a.dias-b.dias);
+  }
+  const valTxt=d=>d<0?`vencido há ${-d} dia${d<-1?"s":""}`:d===0?"vence hoje":`vence em ${d} dia${d>1?"s":""}`;
+  function previsao(R){
+    const need={}; const add=(id,q)=>{ if(!id||!(q>0)) return; need[id]=(need[id]||0)+q; };
+    let semKit=new Map();
+    for(const {id,c} of R.linhas){
+      const k=kitDe(id);
+      if(k) k.forEach(([iid,q])=>add(iid,+q)); else semKit.set(id,(semKit.get(id)||0)+1);
+      add(E.caixas[String(c.caixa)],1);
+      if(poteExtra(id,c)) add(E.caixas["4"],1);
+    }
+    return {need,semKit};
+  }
+  const fmtq=n=>(Math.round((+n||0)*1000)/1000).toLocaleString("pt-BR");
+  function renderEstoque(){
+    const el=$("#v-estoque"); if(!el) return;
+    if(E.errCat){ el.innerHTML='<div class="card note warn">Não consegui carregar a lista de itens. Recarregue a página.</div>'; return; }
+    if(!Object.keys(E.itens).length){ el.innerHTML='<div class="card empty"><span class="spin"></span></div>'; return; }
+    const tabs=[["prev","Previsão"],["itens","Itens"],["cont",E.cont?"Contando":"Contagem"],["hist","Histórico"]];
+    let h=`<div class="seg">${tabs.map(([k,l])=>`<button class="${E.sub===k?"on":""}" data-esub="${k}">${l}</button>`).join("")}</div>`;
+    const SD=saldos();
+    if(E.sub==="prev") h+=estPrev(SD); else if(E.sub==="itens") h+=estItens(SD); else if(E.sub==="cont") h+=estCont(SD); else h+=estHist();
+    el.innerHTML=h;
+    const q=$("#estQ"); if(q){ q.oninput=()=>{ E.q=q.value; const pos=q.selectionStart; renderEstoque(); const n=$("#estQ"); n.focus(); n.setSelectionRange(pos,pos); }; }
+    $$("#v-estoque [data-cnt]").forEach(inp=>inp.onchange=()=>salvarContado(inp.dataset.cnt,inp.value));
+    $$("#v-estoque [data-write]").forEach(b=>b.disabled=S.canWrite===false);
+  }
+  function estPrev(SD){
+    if(!S.per) return `<div class="card empty">Abra um período para ver a previsão de material.</div>`;
+    const R=calc(); const {need,semKit}=previsao(R);
+    const rows=Object.entries(need).map(([id,q])=>{ const sd=SD.s[id]; const falta=sd==null?null:Math.max(0,q-sd); return {id,q,sd,falta}; })
+      .sort((a,b)=>((b.falta||0)-(a.falta||0))||itemNome(a.id).localeCompare(itemNome(b.id)));
+    const nf=rows.filter(r=>r.falta>0).length, nunk=rows.filter(r=>r.sd==null).length;
+    const fin=S.per.fin;
+    let h=`<div class="card hero stack"><div class="row between"><div class="eyebrow">${esc(S.per.titulo)}</div><span class="xs muted">${R.linhas.length} eventos na conta</span></div>
+      <div class="tiles"><div class="tile"><b>${rows.length}</b><span>itens usados</span></div><div class="tile"><b style="color:${nf?"var(--bad)":"inherit"}">${nf}</b><span>vão faltar</span></div><div class="tile"><b>${nunk}</b><span>sem saldo contado</span></div></div>
+      ${fin?`<div class="note sm">✅ Baixa feita em ${esc(new Date(fin.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))} por ${esc(who(fin.por))}.</div><button class="btn ghost sm" style="width:100%" id="btnDesfBaixa" data-write>Desfazer baixa</button>`
+        :`<button class="btn" id="btnBaixa" data-write>Finalizar programação e dar baixa</button><div class="xs muted">Desconta do estoque todo o material dos ${R.linhas.length} eventos (kits + caixas). Dá para desfazer.</div>`}
+    </div>`;
+    const la=lotesAlerta(SD); if(la.length) h+=`<button class="note warn" style="text-align:left" id="btnVal"><b>⏳ ${la.filter(x=>x.dias<0).length} lote(s) vencido(s) · ${la.filter(x=>x.dias>=0).length} vencem em até 60 dias</b>. Toque para ver.</button>`;
+    const repor=rows.filter(r=>{ const c=cobertura(SD,r.id,r.q); return c!=null&&c<2; });
+    if(repor.length) h+=`<div class="card flat"><div class="sec"><h3>🛒 Pedir reposição</h3><span class="xs muted">cobre menos de 2 programações</span></div><table class="tbl">${repor.slice(0,8).map(r=>`<tr data-item="${esc(r.id)}" style="cursor:pointer"><td>${esc(itemNome(r.id))}</td><td class="n" style="font-size:14px">${fmtq(cobertura(SD,r.id,r.q))}<div class="xs muted" style="font-weight:600">progr.</div></td></tr>`).join("")}</table></div>`;
+    const grp=new Map(); for(const {id} of R.linhas){ const k=kitDe(id); if(!k) continue; const sig=k.slice().sort((a,b)=>a[0].localeCompare(b[0])).map(([i,q])=>i+":"+q).join("|"); const g=grp.get(sig)||{k,n:0}; g.n++; grp.set(sig,g); }
+    const top=[...grp.values()].sort((a,b)=>b.n-a.n).filter(g=>g.n>=10).slice(0,5);
+    if(top.length) h+=`<div class="card flat"><div class="sec"><h3>📦 Kits iguais para montar antes</h3><span class="xs muted">pré-montagem</span></div><table class="tbl">${top.map(g=>`<tr><td style="font-size:13px">${g.k.map(([i,q])=>`${esc(itemNome(i).split(" - ")[0].toLowerCase())} ${fmtq(q)}`).join(" · ")}</td><td class="n">${g.n}<div class="xs muted" style="font-weight:600">kits</div></td></tr>`).join("")}</table></div>`;
+    if(semKit.size) h+=`<div class="note warn sm"><b>${semKit.size} curso${semKit.size>1?"s":""} sem kit</b> (${[...semKit.values()].reduce((a,b)=>a+b,0)} eventos): só a caixa entra na conta. ${[...semKit.keys()].slice(0,4).map(id=>esc(S.cursos.get(id).nome)).join(" · ")}${semKit.size>4?"…":""}</div>`;
+    h+=`<div class="card flat"><table class="tbl"><tr class="sub"><td>Item</td><td class="n">Precisa</td><td class="n">Saldo</td></tr>${rows.map(r=>`<tr data-item="${esc(r.id)}" style="cursor:pointer"><td>${esc(itemNome(r.id))}<div class="xs muted">${r.falta>0?`<b style="color:var(--bad)">falta ${fmtq(r.falta)}</b>`:r.sd==null?"saldo não contado":"ok"}</div></td><td class="n">${fmtq(r.q)}<div class="xs muted" style="font-weight:600">${esc((E.itens[r.id]||{}).un||"")}</div></td><td class="n" style="color:${r.falta>0?"var(--bad)":r.sd==null?"var(--muted)":"inherit"}">${r.sd==null?"—":fmtq(r.sd)}</td></tr>`).join("")}</table></div>`;
+    return h;
+  }
+  function estItens(SD){
+    const fs=[["todos","Todos"],["val","Com validade"],["A","Curva A"],["B","Curva B"],["C","Curva C"],["nc","Nunca contados"],...Object.keys(BLOCOS).map(b=>["b"+b,"Bloco "+b])];
+    const q=key(E.q);
+    let L=Object.entries(E.itens).map(([id,v])=>({id,...v,sd:SD.s[id]}));
+    if(["A","B","C"].includes(E.f)) L=L.filter(x=>x.abc===E.f); else if(E.f==="nc") L=L.filter(x=>x.sd==null); else if(E.f==="val") L=L.filter(x=>x.val); else if(E.f[0]==="b") L=L.filter(x=>x.bloco===E.f.slice(1));
+    if(q) L=L.filter(x=>key(x.nome+" "+x.cod).includes(q));
+    L.sort((a,b)=>a.bloco.localeCompare(b.bloco)||a.nome.localeCompare(b.nome));
+    return `<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="estQ" type="search" placeholder="Pesquisar item ou código" value="${esc(E.q)}"></div>
+      <div class="chips">${fs.map(([k,l])=>`<button class="chip ${E.f===k?"on":""}" data-ef="${k}">${l}</button>`).join("")}</div>
+      <div class="card flat">${L.length?L.map(x=>`<button class="li" data-item="${esc(x.id)}"><span class="main"><span class="t">${esc(x.nome)}</span><span class="s">${x.cod?"Cód. "+esc(x.cod)+" · ":""}Bloco ${x.bloco} · Curva ${x.abc}${x.val?" · ⏳ validade":""}${(()=>{ const c=cobertura(SD,x.id,0); return c!=null?` · cobre ~${fmtq(Math.round(c*10)/10)} progr.`:""; })()}</span></span><span class="q" style="color:${x.sd==null?"var(--muted)":"inherit"}">${x.sd==null?`<span style="font-size:12px;font-weight:700">não contado</span>`:fmtq(x.sd)}<div class="xs muted" style="font-weight:600">${esc(x.un)}</div></span></button>`).join(""):'<div class="empty">Nenhum item.</div>'}</div>`;
+  }
+  function sugestao(SD){
+    const seq=SD.seq+1, rot=BL_ROT[(seq-1)%BL_ROT.length];
+    return Object.entries(E.itens).filter(([id,v])=>{
+      const l=SD.last[id];
+      if(v.abc==="A") return true;
+      if(l==null) return v.bloco===rot;
+      return v.abc==="B" ? seq-l>=2 : seq-l>=4;
+    }).map(([id])=>id);
+  }
+  function estCont(SD){
+    const C=E.cont;
+    if(!C){
+      const sug=sugestao(SD), rot=BL_ROT[SD.seq%BL_ROT.length];
+      return `<div class="card hero stack"><h2>Contagem cíclica</h2>
+        <div class="sm muted">Já foram feitas <b>${SD.seq}</b> contagens. A sugestão desta vez junta a <b>curva A</b> (o que mais sai), os itens B e C que estão na vez e o <b>bloco ${rot}</b> (${esc(BLOCOS[rot])}) para quem ainda não foi contado.</div>
+        <button class="btn" data-cstart="sug" data-write>Contar sugestão (${sug.length} itens)</button>
+        <div class="grid2"><button class="btn ghost sm" style="width:100%" data-cstart="bloco" data-write>Escolher um bloco</button><button class="btn ghost sm" style="width:100%" data-cstart="tudo" data-write>Contar tudo (${Object.keys(E.itens).length})</button></div>
+        <label class="row" style="gap:8px;margin:0;color:var(--text)"><input type="checkbox" id="cCega" checked style="width:auto"> Contagem cega (quem conta não vê o saldo do sistema)</label>
+      </div>`;
+    }
+    const ids=C.itens||[], v=C.v||{}; const feitos=ids.filter(id=>v[id]&&v[id].f!=null&&v[id].f!=="").length;
+    const byB={}; ids.forEach(id=>{ const b=(E.itens[id]||{}).bloco||"G"; (byB[b]=byB[b]||[]).push(id); });
+    let h=`<div class="card stack"><div class="row between"><h3>Contagem nº ${SD.seq+1}${C.cega?' <span class="tag">CEGA</span>':""}</h3><span class="sm muted"><b style="color:var(--text)">${feitos}</b>/${ids.length}</span></div>
+      <div class="prog"><i style="width:${ids.length?feitos/ids.length*100:0}%"></i></div>
+      <div class="xs muted">Digite a quantidade física de cada item. Salva sozinho e todo mundo vê. Itens em branco ficam de fora.</div></div>`;
+    for(const b of Object.keys(byB).sort()){
+      h+=`<div class="card flat"><div class="bandhead"><h3>Bloco ${b}</h3><span class="xs muted">${esc(BLOCOS[b]||"")}</span></div>`+
+        byB[b].sort((x,y)=>itemNome(x).localeCompare(itemNome(y))).map(id=>{ const it=E.itens[id]||{}; const val=v[id]&&v[id].f!=null?v[id].f:""; const sd=SD.s[id];
+          return `<div class="li"><span class="main"><span class="t" style="white-space:normal">${esc(it.nome||id)}</span><span class="s">${esc(it.un||"")}${C.cega?"":` · sistema: ${sd==null?"—":fmtq(sd)}`}${v[id]&&v[id].by?` · ${esc(who(v[id].by))}`:""}</span></span><input data-cnt="${esc(id)}" type="number" inputmode="decimal" step="any" min="0" value="${esc(val)}" placeholder="qtd" style="width:96px;flex:none;text-align:right" ${S.canWrite===false?"disabled":""}></div>`; }).join("")+`</div>`;
+    }
+    h+=`<button class="btn" id="cFim" data-write>Finalizar contagem</button><button class="btn danger sm" style="width:100%" id="cCancel" data-write>Cancelar contagem</button>`;
+    resolveNames(Object.values(v).map(x=>x&&x.by));
+    return h;
+  }
+  function estHist(){
+    const ms=[...E.movs].sort((a,b)=>(b.em||0)-(a.em||0));
+    if(!ms.length) return `<div class="card empty">Nenhuma movimentação ainda.</div>`;
+    const conts=ms.filter(m=>m.tipo==="contagem").map(m=>{ const v=Object.values(m.itens||{}).filter(x=>x.s!=null); return v.length?v.filter(x=>+x.f===+x.s).length/v.length:null; }).filter(x=>x!=null);
+    const kpi=`<div class="card"><div class="eyebrow">Indicadores</div><div class="tiles" style="margin-top:8px"><div class="tile"><b>${conts.length?Math.round(conts[0]*100)+"%":"—"}</b><span>acuracidade última contagem</span></div><div class="tile"><b>${conts.length?Math.round(conts.reduce((a,b)=>a+b,0)/conts.length*100)+"%":"—"}</b><span>acuracidade média</span><small>meta: acima de 95%</small></div><div class="tile"><b>${ms.filter(m=>m.tipo==="baixa").length}</b><span>programações baixadas</span></div></div></div>`;
+    resolveNames(ms.map(m=>m.por));
+    const lab={baixa:"📦 Baixa da programação",entrada:"➕ Entrada",ajuste:"✏️ Ajuste de saldo",contagem:"🔢 Contagem cíclica",lote:"⏳ Lote informado"};
+    return kpi+`<div class="card flat">${ms.map(m=>{ const n=Object.keys(m.itens||{}).length; let extra="";
+      if(m.tipo==="contagem"){ const dif=Object.values(m.itens||{}).filter(x=>x.s!=null&&+x.f!==+x.s).length; extra=` · ${dif} com diferença`; }
+      if(m.tipo==="entrada"||m.tipo==="ajuste"||m.tipo==="lote"){ const [id,q]=Object.entries(m.itens||{})[0]||[]; extra=id?` · ${esc(itemNome(id))}: ${fmtq(q)}`:""; }
+      return `<button class="li" data-mov="${esc(m.id)}"><span class="main"><span class="t">${lab[m.tipo]||m.tipo}${m.titulo?" · "+esc(m.titulo):""}</span><span class="s">${esc(new Date(m.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"}))} · ${esc(who(m.por))} · ${n} ite${n>1?"ns":"m"}${extra}${m.motivo==="devolucao"?" · devolução":""}${m.lote?" · lote "+esc(m.lote):""}${m.obs?" · "+esc(m.obs):""}</span></span></button>`; }).join("")}</div>`;
+  }
+  /* ---- ações ---- */
+  function itemSheet(id){
+    const it=E.itens[id]; if(!it) return; const SD=saldos(); const sd=SD.s[id];
+    const ms=[...E.movs].filter(m=>m.itens&&id in m.itens).sort((a,b)=>b.em-a.em).slice(0,8);
+    const usam=[...S.cursos.entries()].filter(([cid])=>(kitDe(cid)||[]).some(([i])=>i===id)).length;
+    openSheet(`<div class="eyebrow">${it.cod?"Cód. "+esc(it.cod)+" · ":""}Bloco ${it.bloco} · Curva ${it.abc}</div><h2>${esc(it.nome)}</h2>
+      <div class="row" style="align-items:flex-end;gap:8px"><span style="font-family:var(--display);font-size:40px;font-weight:900;line-height:1">${sd==null?"—":fmtq(sd)}</span><span class="muted" style="padding-bottom:4px">${esc(it.un)} ${sd==null?"(ainda não contado)":"no saldo do app"}</span></div>
+      <div class="xs muted">Aparece no kit de ${usam} curso${usam!==1?"s":""}.</div>
+      ${it.val?(()=>{ const L=(SD.lots[id]||[]).slice().sort((a,b)=>(a.val||"9999").localeCompare(b.val||"9999")); const h=hoje0();
+        return `<div class="card flat"><div class="sec"><h3>⏳ Lotes em estoque</h3><span class="xs muted">sai primeiro o que vence antes</span></div>${L.length?`<table class="tbl">${L.map(l=>{ const d=l.val?Math.round((parseISO(l.val)-h)/864e5):null; return `<tr><td style="font-size:13px">Lote ${esc(l.lote)}<div class="xs" style="color:${d!=null&&d<0?"var(--bad)":d!=null&&d<=60?"var(--warn)":"var(--muted)"}">${l.val?esc(parseISO(l.val).toLocaleDateString("pt-BR"))+" · "+valTxt(d):"sem validade informada"}</div></td><td class="n" style="font-size:15px">${fmtq(l.q)}</td></tr>`; }).join("")}</table>`:`<div class="empty sm">Nenhum lote informado.</div>`}
+          <div style="padding:0 16px 12px"><button class="btn ghost sm" style="width:100%" id="lAdd" data-write>Informar lote que já está na prateleira</button></div></div>`; })():""}
+      <div class="seg"><button class="on" data-mot="compra">Compra / chegada</button><button data-mot="devolucao">Devolução de curso</button></div>
+      <div class="grid2"><div><label>Entrada</label><input id="eQ" type="number" inputmode="decimal" step="any" min="0" placeholder="qtd"></div><div><label>Obs. / NF</label><input id="eO" placeholder="opcional"></div></div>
+      ${it.val?`<div class="grid2"><div><label>Lote</label><input id="eL" placeholder="nº do lote"></div><div><label>Validade</label><input id="eV" type="date"></div></div>`:""}
+      <button class="btn" id="eOk" data-write>Registrar entrada</button>
+      <div><label>Ou corrigir o saldo para</label><input id="aQ" type="number" inputmode="decimal" step="any" min="0" placeholder="saldo real"></div>
+      <button class="btn ghost" id="aOk" data-write>Corrigir saldo</button>
+      ${ms.length?`<div class="card flat"><div class="eyebrow" style="padding:8px 16px 0">Últimas movimentações</div>${ms.map(m=>{ const x=m.itens[id]; const q=m.tipo==="contagem"?`contado ${fmtq(x.f)}${x.s!=null?` (sistema ${fmtq(x.s)})`:""}`:(m.tipo==="baixa"?"−":m.tipo==="entrada"?"+":"= ")+fmtq(x);
+        return `<div class="li"><span class="main"><span class="t" style="font-weight:600">${esc(m.tipo==="baixa"?"Baixa "+(m.titulo||""):m.tipo==="contagem"?"Contagem":m.tipo==="entrada"?"Entrada":"Ajuste")}</span><span class="s">${esc(new Date(m.em).toLocaleDateString("pt-BR"))} · ${esc(who(m.por))}</span></span><span class="sm" style="font-weight:700">${q}</span></div>`; }).join("")}</div>`:""}
+      <button class="btn ghost" id="iNo">Fechar</button>`);
+    $("#iNo").onclick=closeSheet;
+    let mot="compra"; $$("#sheetBody [data-mot]").forEach(b=>b.onclick=()=>{ mot=b.dataset.mot; $$("#sheetBody [data-mot]").forEach(x=>x.classList.toggle("on",x===b)); });
+    if($("#lAdd")) $("#lAdd").onclick=()=>{
+      openSheet(`<h2>Lote na prateleira</h2><div class="muted sm">${esc(it.nome)}. Só registra a validade; o saldo não muda.</div>
+        <div class="grid3"><div><label>Lote</label><input id="xL"></div><div><label>Validade</label><input id="xV" type="date"></div><div><label>Qtd (${esc(it.un)})</label><input id="xQ" type="number" inputmode="decimal" step="any" min="0"></div></div>
+        <button class="btn" id="xOk" data-write>Salvar lote</button><button class="btn ghost" id="xNo">Voltar</button>`);
+      $("#xNo").onclick=()=>itemSheet(id);
+      $("#xOk").onclick=async()=>{ const q=+String($("#xQ").value).replace(",","."), v=$("#xV").value; if(!(q>0)||!v){ toast("Informe validade e quantidade."); return; }
+        const ok=await write(()=>S.db.collection("estoque").doc().set({tipo:"lote",itens:{[id]:q},lote:$("#xL").value.trim(),val:v,em:Date.now(),por:S.me||""}));
+        if(ok){ toast("Lote registrado."); itemSheet(id); } };
+    };
+    $("#eOk").onclick=async()=>{ const q=+String($("#eQ").value).replace(",","."); if(!(q>0)){ toast("Informe a quantidade."); return; }
+      const extra=it.val?{lote:($("#eL").value||"").trim(),val:$("#eV").value||null}:{};
+      if(it.val&&!extra.val){ toast("Informe a validade do lote."); return; }
+      const ok=await write(()=>S.db.collection("estoque").doc().set({tipo:"entrada",motivo:mot,itens:{[id]:q},obs:$("#eO").value.trim(),...extra,em:Date.now(),por:S.me||""}));
+      if(ok){ toast(sd==null?"Entrada registrada. O saldo aparece depois da primeira contagem.":"Entrada registrada."); closeSheet(); } };
+    $("#aOk").onclick=async()=>{ const v=$("#aQ").value; if(v===""||+v<0){ toast("Informe o saldo real."); return; }
+      const ok=await write(()=>S.db.collection("estoque").doc().set({tipo:"ajuste",itens:{[id]:+String(v).replace(",",".")},em:Date.now(),por:S.me||""}));
+      if(ok){ toast("Saldo corrigido."); closeSheet(); } };
+  }
+  async function darBaixa(){
+    const R=calc(); const {need}=previsao(R); const n=Object.keys(need).length;
+    confirmar("Dar baixa da programação?",`Vai descontar ${n} itens do estoque (material dos ${R.linhas.length} eventos de ${S.per.titulo}).`,"Dar baixa",async()=>{
+      const ref=S.db.collection("estoque").doc();
+      let ok=await write(()=>ref.set({tipo:"baixa",per:S.perId,titulo:S.per.titulo,itens:need,em:Date.now(),por:S.me||""}));
+      if(ok) ok=await write(()=>S.db.collection("periodos").doc(S.perId).update({fin:{em:Date.now(),por:S.me||"",mov:ref.id}}));
+      if(ok){ closeSheet(); toast("Baixa feita."); openSheet(`<h2>Baixa feita ✅</h2><div class="muted">Bom momento para a contagem cíclica: com a programação separada, o estoque fica mais fácil de contar.</div><button class="btn" id="goCont">Fazer a contagem agora</button><button class="btn ghost" id="goNo">Depois</button>`);
+        $("#goCont").onclick=()=>{ closeSheet(); E.sub="cont"; go("estoque"); renderEstoque(); }; $("#goNo").onclick=closeSheet; }
+      else $("#cOk")&&($("#cOk").disabled=false);
+    });
+  }
+  function desfazerBaixa(){
+    const fin=S.per.fin; if(!fin) return;
+    confirmar("Desfazer a baixa?","O material volta para o saldo do app.","Desfazer baixa",async()=>{
+      let ok=true; if(fin.mov) ok=await write(()=>S.db.collection("estoque").doc(fin.mov).delete());
+      if(ok) ok=await write(()=>S.db.collection("periodos").doc(S.perId).update({fin:null}));
+      if(ok){ toast("Baixa desfeita."); closeSheet(); }
+    });
+  }
+  async function iniciarContagem(modo){
+    const SD=saldos(); const cega=$("#cCega")?$("#cCega").checked:true;
+    const go2=async ids=>{ if(!ids.length){ toast("Nenhum item para contar."); return; }
+      const ok=await write(()=>S.db.doc("contagens/atual").set({itens:ids,cega,v:{},inicio:Date.now(),por:S.me||""}));
+      if(ok){ toast("Contagem iniciada."); closeSheet(); } };
+    if(modo==="sug") return go2(sugestao(SD));
+    if(modo==="tudo") return go2(Object.keys(E.itens));
+    openSheet(`<h2>Qual bloco?</h2><div class="card flat">${Object.entries(BLOCOS).map(([b,n])=>`<button class="li" data-pickb="${b}"><span class="main"><span class="t">Bloco ${b}</span><span class="s">${esc(n)} · ${Object.values(E.itens).filter(x=>x.bloco===b).length} itens</span></span></button>`).join("")}</div><button class="btn ghost" id="pbNo">Cancelar</button>`);
+    $("#pbNo").onclick=closeSheet;
+    $$("#sheetBody [data-pickb]").forEach(x=>x.onclick=()=>go2(Object.keys(E.itens).filter(id=>E.itens[id].bloco===x.dataset.pickb)));
+  }
+  async function salvarContado(id,val){
+    const v=String(val).trim().replace(",","."); const f=v===""?null:+v;
+    if(f!=null&&(isNaN(f)||f<0)){ toast("Quantidade inválida."); return; }
+    await write(()=>S.db.doc("contagens/atual").update({v:{[id]: f==null?null:{f,by:S.me||"",at:Date.now()}}}));
+  }
+  async function finalizarContagem(){
+    const C=E.cont; const SD=saldos(); const it={};
+    (C.itens||[]).forEach(id=>{ const x=(C.v||{})[id]; if(x&&x.f!=null) it[id]={f:+x.f,s:SD.s[id]==null?null:SD.s[id]}; });
+    const n=Object.keys(it).length; if(!n){ toast("Nenhum item foi contado ainda."); return; }
+    confirmar("Finalizar contagem?",`${n} de ${(C.itens||[]).length} itens contados. O saldo do app passa a ser o que foi contado.`,"Finalizar",async()=>{
+      const ref=S.db.collection("estoque").doc();
+      let ok=await write(()=>ref.set({tipo:"contagem",itens:it,cega:!!C.cega,em:Date.now(),por:S.me||""}));
+      if(ok) ok=await write(()=>S.db.doc("contagens/atual").delete());
+      if(ok){ closeSheet(); toast("Contagem finalizada."); setTimeout(()=>movSheet(ref.id),400); }
+    });
+  }
+  function movSheet(mid){
+    const m=E.movs.find(x=>x.id===mid); if(!m) return;
+    const rows=Object.entries(m.itens||{}).map(([id,x])=>m.tipo==="contagem"?{id,f:x.f,s:x.s,d:x.s==null?null:x.f-x.s}:{id,q:x}).sort((a,b)=>Math.abs(b.d||0)-Math.abs(a.d||0)||itemNome(a.id).localeCompare(itemNome(b.id)));
+    const isC=m.tipo==="contagem";
+    openSheet(`<div class="eyebrow">${esc(new Date(m.em).toLocaleString("pt-BR"))} · ${esc(who(m.por))}</div><h2>${isC?"Contagem cíclica":m.tipo==="baixa"?"Baixa · "+esc(m.titulo||""):"Movimentação"}</h2>
+      ${isC?`<div class="sm muted">${rows.filter(r=>r.d).length} itens com diferença · ${rows.filter(r=>r.d===0).length} bateram · ${rows.filter(r=>r.d==null).length} primeira contagem</div>`:""}
+      <div class="card flat"><table class="tbl">${isC?`<tr class="sub"><td>Item</td><td class="n">Sistema</td><td class="n">Físico</td><td class="n">Dif.</td></tr>`:""}${rows.map(r=>isC?`<tr><td>${esc(itemNome(r.id))}</td><td class="n" style="font-size:14px">${r.s==null?"—":fmtq(r.s)}</td><td class="n" style="font-size:14px">${fmtq(r.f)}</td><td class="n" style="font-size:14px;color:${r.d>0?"var(--ok)":r.d<0?"var(--bad)":"var(--muted)"}">${r.d==null?"—":(r.d>0?"+":"")+fmtq(r.d)}</td></tr>`:`<tr><td>${esc(itemNome(r.id))}</td><td class="n">${fmtq(r.q)}</td></tr>`).join("")}</table></div>
+      <button class="btn" id="mvX">Baixar planilha</button>
+      ${m.tipo!=="baixa"||!S.periodos.some(p=>p.id===m.per)?`<button class="btn danger sm" style="width:100%" id="mvDelM" data-write>${m.tipo==="baixa"?"Excluir esta baixa (período já foi apagado)":"Excluir este lançamento"}</button>`:`<div class="xs muted">Para desfazer esta baixa, abra o período e use "Desfazer baixa".</div>`}
+      <button class="btn ghost" id="mvC">Fechar</button>`);
+    $("#mvC").onclick=closeSheet;
+    if($("#mvDelM")) $("#mvDelM").onclick=()=>confirmar("Excluir lançamento?","O saldo do app é recalculado sem ele.","Excluir",async()=>{ const ok=await write(()=>S.db.collection("estoque").doc(mid).delete()); if(ok){ toast("Excluído."); closeSheet(); } });
+    $("#mvX").onclick=async()=>{
+      const dl=await useCap("downloads"); if(!dl||!window.XLSX){ toast("Download indisponível aqui."); return; }
+      const aoa=isC?[["Código","Produto","UN","Qtde sistema","Quant. Físico","Diferença"],...rows.map(r=>[(E.itens[r.id]||{}).cod||"",itemNome(r.id),(E.itens[r.id]||{}).un||"",r.s==null?"":r.s,r.f,r.d==null?"":r.d])]
+        :[["Código","Produto","UN","Quantidade"],...rows.map(r=>[(E.itens[r.id]||{}).cod||"",itemNome(r.id),(E.itens[r.id]||{}).un||"",r.q])];
+      const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),isC?"Diferenças":"Itens");
+      const data=new Blob([XLSX.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+      try{ await dl.save({filename:(isC?"Contagem ":"Baixa ")+new Date(m.em).toLocaleDateString("pt-BR").replace(/\//g,"-")+".xlsx",data}); }catch(e){}
+    };
+  }
+  document.addEventListener("click",e=>{
+    const t=e.target.closest("button,tr[data-item]"); if(!t||!t.closest("#v-estoque, #sheet")) return;
+    if(t.dataset.esub){ E.sub=t.dataset.esub; renderEstoque(); }
+    else if(t.dataset.ef){ E.f=t.dataset.ef; renderEstoque(); }
+    else if(t.dataset.item&&t.closest("#v-estoque")){ itemSheet(t.dataset.item); }
+    else if(t.dataset.cstart){ iniciarContagem(t.dataset.cstart); }
+    else if(t.dataset.mov){ movSheet(t.dataset.mov); }
+    else if(t.id==="btnBaixa") darBaixa();
+    else if(t.id==="btnVal"){ const la=lotesAlerta(saldos()); openSheet(`<h2>⏳ Validade</h2><div class="card flat"><table class="tbl">${la.map(l=>`<tr><td style="font-size:13px">${esc(itemNome(l.id))}<div class="xs" style="color:${l.dias<0?"var(--bad)":"var(--warn)"}">Lote ${esc(l.lote)} · ${valTxt(l.dias)}</div></td><td class="n" style="font-size:15px">${fmtq(l.q)}</td></tr>`).join("")}</table></div><button class="btn ghost" id="vNo">Fechar</button>`); $("#vNo").onclick=closeSheet; }
+    else if(t.id==="btnDesfBaixa") desfazerBaixa();
+    else if(t.id==="cFim") finalizarContagem();
+    else if(t.id==="cCancel") confirmar("Cancelar a contagem?","O que já foi digitado nela se perde. O saldo não muda.","Cancelar contagem",async()=>{ const ok=await write(()=>S.db.doc("contagens/atual").delete()); if(ok){ toast("Contagem cancelada."); closeSheet(); } });
+  });
+  function startEstoqueData(db){
+    db.collection("estoque").onSnapshot(s=>{ E.movs=s.docs.map(d=>({id:d.id,...d.data()})); E.loaded=true; renderEstoque(); },()=>{});
+    db.doc("contagens/atual").onSnapshot(s=>{ E.cont=s.exists?s.data():null; const a=document.activeElement; if(a&&a.dataset&&a.dataset.cnt&&E.sub==="cont") return; renderEstoque(); },()=>{});
+  }
+
+  async function backup(){
+    const dl=await useCap("downloads"); if(!dl||!window.XLSX){ toast("Download indisponível aqui."); return; }
+    const SD=saldos(); const wb=XLSX.utils.book_new(); const add=(n,aoa)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),n);
+    add("Cursos",[["ID","Curso","Caixa","Chapéu/Boné/Vazia","Pote","Alunos","Bandeja","Urucum","Ác. lático","Carmim","Cloreto","Alizarol","PFF1","PFF2","Também aparece como"],...[...S.cursos.entries()].map(([id,c])=>[id,c.nome,c.caixa||"",c.ac||"",c.pote==="1"?"1 cx 267":c.pote?"Sim":"Não",c.alunos||"",c.bandeja||"",c.uru||"",c.acido||"",c.carmim||"",c.cloreto||"",c.alizarol||"",c.pff1||"",c.pff2||"",(c.aliases||[]).join("; ")])]);
+    const kr=[["Curso","Código","Item","UN","Qtd por evento"]]; for(const [id,c] of S.cursos){ (kitDe(id)||[]).forEach(([i,q])=>kr.push([c.nome,(E.itens[i]||{}).cod||"",itemNome(i),(E.itens[i]||{}).un||"",q])); } add("Kits",kr);
+    add("Itens e saldos",[["Código","Item","UN","Bloco","Curva","Saldo app","Validade?"],...Object.entries(E.itens).map(([id,v])=>[v.cod,v.nome,v.un,v.bloco,v.abc,SD.s[id]==null?"":SD.s[id],v.val?"Sim":""])]);
+    const lr=[["Item","Lote","Validade","Qtd"]]; for(const id in SD.lots) SD.lots[id].forEach(l=>lr.push([itemNome(id),l.lote,l.val||"",l.q])); add("Lotes",lr);
+    const mr=[["Data","Tipo","Motivo","Por","Programação","Código","Item","Qtd / Físico","Sistema (contagem)","Lote","Validade","Obs."]];
+    [...E.movs].sort((a,b)=>a.em-b.em).forEach(m=>Object.entries(m.itens||{}).forEach(([i,x])=>mr.push([new Date(m.em).toLocaleString("pt-BR"),m.tipo,m.motivo||"",who(m.por),m.titulo||"",(E.itens[i]||{}).cod||"",itemNome(i),typeof x==="object"?x.f:x,typeof x==="object"&&x.s!=null?x.s:"",m.lote||"",m.val||"",m.obs||""]))); add("Movimentos",mr);
+    add("Períodos",[["Período","Eventos","Meta","Baixa feita"],...S.periodos.map(p=>[p.titulo,p.n,p.meta||"",p.id===S.perId&&S.per&&S.per.fin?"Sim":""])]);
+    const data=new Blob([XLSX.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    try{ await dl.save({filename:"Backup Caixas SENAR "+new Date().toLocaleDateString("pt-BR").replace(/\//g,"-")+".xlsx",data}); }catch(e){}
+  }
+  /* ================= MODO APP PRÓPRIO (fora do Claude: Supabase) ================= */
+  const SB_URL="https://bwhsjfjbigptquzjgvgz.supabase.co", SB_KEY="sb_publishable_CboxFkYwxG0QEDT6b-IhUw_xIR0sYA7", SB_EMAIL="equipe@caixas-senar.app";
+  const STANDALONE=!(window.claude&&typeof window.claude.use==="function");
+  function useCap(name){
+    if(!STANDALONE) return window.claude.use(name);
+    if(name==="downloads") return Promise.resolve({save:async({filename,data})=>{ const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data])); const a=document.createElement("a"); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),4000); }});
+    return Promise.resolve(null);
+  }
+  function loadScript(src){ return new Promise((ok,err)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=err; document.head.appendChild(s); }); }
+  const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(15)),b=>"abcdefghijklmnopqrstuvwxyz0123456789"[b%36]).join("");
+  function makeSbDb(sb){
+    const lis=new Set(); let tmr=null; const dirty={cols:new Set(),paths:new Set()};
+    const parent=p=>p.slice(0,p.lastIndexOf("/"));
+    const flush=()=>{ tmr=null; const c=new Set(dirty.cols), p=new Set(dirty.paths); dirty.cols.clear(); dirty.paths.clear(); lis.forEach(l=>{ if((l.col&&c.has(l.col))||(l.path&&p.has(l.path))) l.load(); }); };
+    const touch=path=>{ dirty.paths.add(path); dirty.cols.add(parent(path)); if(!tmr) tmr=setTimeout(flush,120); };
+    sb.channel("docs").on("postgres_changes",{event:"*",schema:"public",table:"docs"},pl=>{ const r=pl.new&&pl.new.path?pl.new:pl.old; if(r&&r.path) touch(r.path); }).subscribe();
+    const err=e=>{ const m=(e&&e.message)||""; return {code:/not_found|P0002/.test(m+(e&&e.code))?"invalid_argument":/JWT|permission|policy/i.test(m)?"invalid_argument":"unavailable",message:m}; };
+    const snapDoc=(path,row)=>({id:path.split("/").pop(),exists:!!row,data:()=>row?row.data:undefined,metadata:{fromCache:false,hasPendingWrites:false}});
+    function docRef(path){
+      return {id:path.split("/").pop(),path,
+        async get(){ const {data,error}=await sb.from("docs").select("data").eq("path",path).maybeSingle(); if(error) throw err(error); return snapDoc(path,data); },
+        async set(d){ const {error}=await sb.from("docs").upsert({path,col:parent(path),data:d,updated_at:new Date().toISOString()}); if(error) throw err(error); touch(path); },
+        async update(d){ const {error}=await sb.rpc("doc_update",{p_path:path,p_patch:d}); if(error) throw err(error); touch(path); },
+        async delete(){ const {error}=await sb.from("docs").delete().eq("path",path); if(error) throw err(error); touch(path); },
+        onSnapshot(next,onErr){ const l={path,load:async()=>{ const {data,error}=await sb.from("docs").select("data").eq("path",path).maybeSingle(); if(error){ onErr&&onErr(err(error)); return; } next(snapDoc(path,data)); }}; lis.add(l); l.load(); return ()=>lis.delete(l); },
+        collection:c=>colRef(path+"/"+c)};
+    }
+    function colRef(col){
+      const fetchAll=async()=>{ let out=[],from=0; for(;;){ const {data,error}=await sb.from("docs").select("path,data").eq("col",col).range(from,from+999); if(error) throw err(error); out=out.concat(data); if(data.length<1000) break; from+=1000; } return out; };
+      const qs=rows=>{ const docs=rows.map(r=>snapDoc(r.path,r)); return {docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false,hasPendingWrites:false},docChanges:()=>[]}; };
+      return {path:col, doc:id=>docRef(col+"/"+(id||rid())), async add(d){ const r=docRef(col+"/"+rid()); await r.set(d); return r; },
+        async get(){ return qs(await fetchAll()); },
+        onSnapshot(next,onErr){ const l={col,load:async()=>{ try{ next(qs(await fetchAll())); }catch(e){ onErr&&onErr(e); } }}; lis.add(l); l.load(); return ()=>lis.delete(l); }};
+    }
+    return {doc:docRef,collection:colRef};
+  }
+  function loginScreen(sb,needPass){
+    return new Promise(res=>{
+      const nome0=(()=>{ try{ return localStorage.getItem("caixas.nome")||""; }catch(e){ return ""; } })();
+      const ov=document.createElement("div"); ov.style.cssText="position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(20,25,15,.45);backdrop-filter:blur(6px)";
+      ov.innerHTML=`<div class="card stack" style="max-width:380px;width:100%;background:#fbfaf5"><div class="eyebrow">Almoxarifado SENAR</div><h2>Caixas SENAR</h2>
+        <div><label>Seu nome (aparece em quem fez cada coisa)</label><input id="lgN" value="${esc(nome0)}" placeholder="Ex.: Renan" autocomplete="name"></div>
+        ${needPass?`<div><label>Senha da equipe</label><input id="lgP" type="password" autocomplete="current-password"></div>`:""}
+        <button class="btn" id="lgOk">Entrar</button><div class="xs muted" id="lgMsg"></div></div>`;
+      document.body.appendChild(ov);
+      const go=async()=>{ const nome=$("#lgN").value.trim(); if(!nome){ $("#lgMsg").textContent="Digite seu nome."; return; }
+        if(needPass){ $("#lgOk").disabled=true; $("#lgMsg").textContent="Entrando…";
+          const {error}=await sb.auth.signInWithPassword({email:SB_EMAIL,password:$("#lgP").value});
+          if(error){ $("#lgOk").disabled=false; $("#lgMsg").textContent="Senha incorreta."; return; } }
+        try{ localStorage.setItem("caixas.nome",nome); }catch(e){}
+        ov.remove(); res(nome); };
+      $("#lgOk").onclick=go; ov.querySelectorAll("input").forEach(i=>i.onkeydown=e=>{ if(e.key==="Enter") go(); });
+    });
+  }
+  async function connect(){
+    if(!STANDALONE) return Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    if(!window.supabase) await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2");
+    const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+    window.__sb=sb;
+    const {data:{session}}=await sb.auth.getSession();
+    let nome=(()=>{ try{ return localStorage.getItem("caixas.nome")||""; }catch(e){ return ""; } })();
+    if(!session||!nome) nome=await loginScreen(sb,!session);
+    const me="n:"+nome;
+    const user={id:async()=>me, me:async()=>({name:nome}), can:async()=>true,
+      profiles:async ids=>Object.fromEntries(ids.map(i=>[i,{name:String(i).startsWith("n:")?String(i).slice(2):"Renan"}]))};
+    return [makeSbDb(sb),user];
+  }
+  async function sair(){ if(STANDALONE&&window.__sb){ await window.__sb.auth.signOut(); try{ localStorage.removeItem("caixas.nome"); }catch(e){} location.reload(); } }
+  /* ---- exportar / importar todos os dados ---- */
+  async function exportarTudo(){
+    if(!S.db){ toast("Sem conexão."); return; }
+    const out={v:1,em:Date.now(),docs:{}};
+    for(const c of ["cursos","periodos","pmeta","estoque"]){ const q=await S.db.collection(c).get(); q.docs.forEach(d=>out.docs[c+"/"+d.id]=d.data()); }
+    for(const p of Object.keys(out.docs).filter(k=>k.startsWith("periodos/"))){ const m=await S.db.doc(p+"/marcas/m").get(); if(m.exists) out.docs[p+"/marcas/m"]=m.data(); }
+    const ca=await S.db.doc("contagens/atual").get(); if(ca.exists) out.docs["contagens/atual"]=ca.data();
+    const dl=await useCap("downloads"); if(!dl){ toast("Download indisponível aqui."); return; }
+    try{ await dl.save({filename:"caixas-senar-dados-"+new Date().toLocaleDateString("pt-BR").replace(/\//g,"-")+".json",data:new Blob([JSON.stringify(out)],{type:"application/json"})}); toast(Object.keys(out.docs).length+" registros exportados."); }catch(e){}
+  }
+  async function importarTudo(file){
+    try{
+      const j=JSON.parse(await file.text()); const docs=j.docs||{}; const keys=Object.keys(docs);
+      if(!keys.length){ toast("Arquivo sem dados."); return; }
+      confirmar("Importar "+keys.length+" registros?","Os registros com o mesmo identificador são substituídos. Use para trazer os dados do app antigo.","Importar",async()=>{
+        const fix=v=>JSON.parse(JSON.stringify(v).replace(/"u_[A-Za-z0-9_-]{6,}"/g,'"n:Renan"'));
+        let n=0; for(const k of keys){ await S.db.doc(k).set(fix(docs[k])); n++; if(n%25===0) toast("Importando… "+n+"/"+keys.length); }
+        toast("Importação concluída: "+n+" registros."); closeSheet(); setTimeout(()=>location.reload(),900);
+      });
+    }catch(e){ toast("Não consegui ler esse arquivo."); }
+  }
+
+  /* ---------- navegação e eventos ---------- */
+  const TITLES={resumo:"Resumo",separar:"Separar",estoque:"Estoque",cursos:"Cursos",periodos:"Períodos"};
+  function go(v){ S.view=v; document.body.classList.toggle("alt",v!=="resumo"); $$(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v)); $$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v)); $("#title").textContent=TITLES[v]; $("#scroll").scrollTop=0; }
+  $("#tabs").onclick=e=>{ const b=e.target.closest("button[data-v]"); if(b) go(b.dataset.v); };
+  $("#perBtn").onclick=escolherPeriodo;
+  $("#btnNovoCurso").onclick=()=>cursoForm(null,"");
+  $("#qCurso").oninput=renderCursos;
+  document.addEventListener("click",e=>{
+    const t=e.target.closest("button"); if(!t) return;
+    if(t.dataset.go){ if(t.dataset.sepf) S.sepF=t.dataset.sepf; go(t.dataset.go); renderSeparar(); return; }
+    if(t.dataset.sepf){ S.sepF=t.dataset.sepf; renderSeparar(); return; }
+    if(t.dataset.cf){ S.cursoF=t.dataset.cf; renderCursos(); return; }
+    if(t.dataset.curso){ cursoForm(t.dataset.curso); return; }
+    if(t.dataset.novo){ cursoForm(null,t.dataset.novo); return; }
+    if(t.dataset.per){ abrirPeriodo(t.dataset.per); closeSheet(); go("resumo"); return; }
+    if(t.dataset.toggle){ const gk=t.dataset.toggle; openGroups.has(gk)?openGroups.delete(gk):openGroups.add(gk); t.closest(".grp").classList.toggle("open"); return; }
+    if(t.dataset.evmenu){ menuEvento(t.dataset.evmenu); return; }
+    if(t.dataset.extra){ incluirEvento(); return; }
+    if(t.dataset.ev){ marcar([t.dataset.ev], !S.marcas[t.dataset.ev]); return; }
+    if(t.dataset.all){
+      const gk=t.dataset.all; const [bk,id]=gk.split("#"); const R=calc();
+      const nums=R.linhas.filter(x=>x.id===id&&(x.c.caixa+"|"+(x.c.ac||"")+"|"+(x.c.alunos||""))===bk).map(x=>x.e.n);
+      marcar(nums, !nums.every(n=>S.marcas[n])); return;
+    }
+  });
+
+  /* ---------- dados ---------- */
+  function abrirPeriodo(id){
+    S.perId=id; try{ localStorage.setItem("caixas.per",id); }catch(e){}
+    S.marcas={}; matchCache.clear();
+    if(S.unsubPer) S.unsubPer(); if(S.unsubMarcas) S.unsubMarcas();
+    S.unsubPer=S.db.collection("periodos").doc(id).onSnapshot(s=>{ S.per=s.exists?{id,...s.data()}:null; if(!s.exists&&!s.metadata.fromCache){ S.perId=null; } render(); },()=>{});
+    S.unsubMarcas=S.db.doc("periodos/"+id+"/marcas/m").onSnapshot(s=>{ const d=s.exists?s.data():{}; const m={}; Object.entries(d.s||{}).forEach(([k,v])=>{ if(v) m[k]=v; }); S.marcas=m; renderSeparar(); renderResumo(); },()=>{});
+  }
+  function setStatus(h){ $("#status").innerHTML=h?`<div style="max-width:680px;margin:0 auto 14px">${h}</div>`:""; }
+  render(); loadCatalog();
+  (async()=>{
+    const [db,user]=await connect().catch(()=>[null,null]);
+    S.db=db; S.user=user;
+    if(!db){ S.loaded={c:true,p:true}; S.canWrite=false; setStatus('<div class="note warn">Abra pelo link do claude.ai estando logado para usar o app.</div>'); render(); return; }
+    if(user){
+      try{ S.me=await user.id(); }catch(e){}
+      try{ const me=await user.me(); if(me&&me.name) $("#hello").textContent="Olá, "+me.name.split(" ")[0]; }catch(e){}
+      try{ const c=await user.can("data.write"); if(c===false){ S.canWrite=false; setStatus('<div class="note warn">Você está só olhando. Para marcar separação e editar cursos, peça acesso de <b>Colaborador</b>.</div>'); } else if(c===null) S.canWrite=null; }catch(e){}
+    }
+    const timer=setTimeout(()=>{ if(!S.loaded.c||!S.loaded.p) setStatus('<div class="note warn">Ainda não consegui buscar os dados. Confira a internet — o app tenta de novo sozinho.</div>'); },10000);
+    const ready=()=>{ if(S.loaded.c&&S.loaded.p){ clearTimeout(timer); if(S.canWrite!==false) setStatus(""); } };
+    startEstoqueData(db);
+    db.collection("cursos").onSnapshot(s=>{
+      S.cursos=new Map(s.docs.map(d=>[d.id,d.data()])); buildIndex(); matchCache.clear();
+      if(!s.metadata.fromCache) S.loaded.c=true; ready(); render();
+    },()=>{ S.loaded.c=true; setStatus('<div class="note warn">Perdi a conexão com o cadastro. Recarregue a página.</div>'); render(); });
+    db.collection("pmeta").onSnapshot(s=>{
+      S.periodos=s.docs.map(d=>{ const x=d.data(); return {id:d.id,titulo:x.titulo,n:x.n||0,criadoEm:x.criadoEm||0,por:x.por,meta:x.meta||null}; }).sort((a,b)=>b.criadoEm-a.criadoEm);
+      if(!s.metadata.fromCache){ S.loaded.p=true;
+        if(!S.perId||!S.periodos.some(p=>p.id===S.perId)){ if(S.periodos[0]) abrirPeriodo(S.periodos[0].id); else { S.perId=null; S.per=null; } }
+        else if(!S.per&&!S.unsubPer) abrirPeriodo(S.perId);
+      }
+      ready(); render();
+    },()=>{ S.loaded.p=true; render(); });
+  })();
+})();
+</script>
+</body>
+</html>
