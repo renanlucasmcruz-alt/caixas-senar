@@ -170,6 +170,7 @@
   .ck{background:#fff} .ck.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .note{background:rgba(236,245,226,.95);border-color:#c5dcaa;color:#35601a}
   .note.warn{background:rgba(253,243,220,.96);border-color:#efd49a;color:#875a08}
+  .note.bad{background:rgba(253,228,226,.97);border-color:#f0b4ae;color:#9b2a1f}
   .pill.hat{color:#8a531f;border-color:rgba(168,105,46,.4);background:rgba(242,169,59,.15)}
   .pill.cap{color:#2a5d93;border-color:rgba(47,106,165,.35);background:rgba(47,106,165,.08)}
   .tag{background:rgba(242,169,59,.25);color:#7a4a00}
@@ -464,6 +465,7 @@
       h+=mk(R.pff1,"Máscara PFF1")+mk(R.pff2,"Máscara PFF2");
       h+=`</table></div>`;
     }
+    if(E.loaded&&Object.keys(E.itens).length) h=avisoValidadeHTML(saldos())+h;
     el.innerHTML=h;
     $("#btnCopiar").onclick=()=>copiar(R);
     $("#btnMeta").onclick=editarMeta; $("#btnExtra").onclick=()=>incluirEvento();
@@ -762,11 +764,11 @@
   /* ================= ESTOQUE ================= */
   const BLOCOS={A:"Alto giro (kit do aluno e caixas)",B:"Odontológico",C:"Saúde e inseminação",D:"Agroindústria e embalagens",E:"EPIs",F:"Programas",G:"Papelaria e outros",H:"Equinos e campo"};
   const BL_ROT=["B","C","D","E","F","G","H"];
-  const E={itens:{},caixas:{},kits:{},movs:[],cont:null,loaded:false,sub:"prev",q:"",f:"todos",errCat:false};
+  const E={itens:{},caixas:{},kits:{},movs:[],cont:null,loaded:false,sub:"prev",q:"",f:"todos",errCat:false,aviso:30};
   async function loadCatalog(){
     try{ const [a,b]=await Promise.all([fetch("estoque_itens.json").then(r=>r.json()),fetch("estoque_kits.json").then(r=>r.json())]);
       E.itens=a.itens||{}; E.caixas=a.caixas||{}; E.kits=b.kits||{}; }catch(e){ E.errCat=true; }
-    renderEstoque();
+    renderEstoque(); if(S.loaded&&S.loaded.p&&S.loaded.c) renderResumo();
   }
   const itemNome=id=>(E.itens[id]&&E.itens[id].nome)||id;
   const kitDe=id=>{ const c=S.cursos.get(id); return (c&&Array.isArray(c.kit))?c.kit:(E.kits[id]||null); };
@@ -793,9 +795,44 @@
   }
   const hoje0=()=>{ const d=new Date(); d.setHours(0,0,0,0); return d; };
   function lotesAlerta(SD){
-    const out=[]; const h=hoje0();
-    for(const id in SD.lots) for(const l of SD.lots[id]){ if(!l.val) continue; const dias=Math.round((parseISO(l.val)-h)/864e5); if(dias<=60) out.push({id,...l,dias}); }
+    const out=[]; const h=hoje0(); const lim=E.aviso||30;
+    for(const id in SD.lots) for(const l of SD.lots[id]){ if(!l.val) continue; const dias=Math.round((parseISO(l.val)-h)/864e5); if(dias<=lim) out.push({id,...l,dias}); }
     return out.sort((a,b)=>a.dias-b.dias);
+  }
+  const parseBR=s=>{ const m=String(s||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m?new Date(+m[3],m[2]-1,+m[1]):null; };
+  const fmtDia=d=>d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric"});
+  // simula a separação do período aberto (ainda sem baixa), na ordem das datas dos cursos, tirando primeiro o lote que vence antes:
+  // aponta o lote que venceria antes do fim do curso que vai recebê-lo
+  function validadeCursos(SD){
+    if(!S.per||S.per.fin) return [];
+    const R=calc(); if(!R) return [];
+    const evs=R.linhas.map(x=>({...x,d:parseBR(x.e.f)||parseBR(x.e.i)})).filter(x=>x.d).sort((a,b)=>a.d-b.d);
+    const L={}; for(const id in SD.lots) if(E.itens[id]&&E.itens[id].val) L[id]=SD.lots[id].map(l=>({...l})).sort((a,b)=>(a.val||"9999").localeCompare(b.val||"9999"));
+    const prob=new Map();
+    for(const x of evs){ const k=kitDe(x.id); if(!k) continue;
+      for(const [iid,q0] of k){ const LL=L[iid]; if(!LL) continue; let q=+q0;
+        for(const l of LL){ if(q<=0) break; if(l.q<=1e-9) continue; const t=Math.min(l.q,q); l.q-=t; q-=t;
+          if(l.val&&parseISO(l.val)<x.d){ const key=iid+"|"+l.lote+"|"+l.val; const p=prob.get(key)||{id:iid,lote:l.lote,val:l.val,q:0,ev:[]}; p.q+=t; p.ev.push(x); prob.set(key,p); } } } }
+    return [...prob.values()].sort((a,b)=>a.val.localeCompare(b.val));
+  }
+  function avisoValidadeHTML(SD){
+    const la=lotesAlerta(SD), vc=validadeCursos(SD); if(!la.length&&!vc.length) return "";
+    const venc=la.filter(x=>x.dias<0).length, prox=la.length-venc;
+    const partes=[]; if(vc.length) partes.push(`<b>${vc.length} lote${vc.length>1?"s":""} vence${vc.length>1?"m":""} antes do curso</b>`); if(venc) partes.push(`<b>${venc} vencido${venc>1?"s":""}</b>`); if(prox) partes.push(`${prox} vence${prox>1?"m":""} em até ${E.aviso} dias`);
+    return `<button class="note ${vc.length||venc?"bad":"warn"}" style="text-align:left;width:100%;margin-bottom:12px" data-val="1">⏳ <b>Validade:</b> ${partes.join(" · ")}. Toque para ver.</button>`;
+  }
+  function verValidade(){
+    const SD=saldos(), la=lotesAlerta(SD), vc=validadeCursos(SD);
+    const lv=l=>`<td style="font-size:13px">${esc(itemNome(l.id))}`;
+    openSheet(`<h2>⏳ Validade</h2>
+      ${vc.length?`<div class="card flat"><div class="sec"><h3>🚫 Não atende os cursos</h3><span class="xs muted">${esc(S.per.titulo)}</span></div><div class="xs muted">Na ordem das datas, estes lotes iriam para cursos que acontecem depois do vencimento. Separe outro lote ou reponha o material.</div><table class="tbl">${vc.map(p=>`<tr>${lv(p)}<div class="xs" style="color:var(--bad)">Lote ${esc(p.lote)} · vence ${esc(fmtDia(parseISO(p.val)))}</div><div class="xs muted">${p.ev.length} curso${p.ev.length>1?"s":""} depois disso: ${p.ev.slice(0,3).map(x=>esc(fmtDia(x.d))+" "+esc((x.c.nome||"").slice(0,32))).join(" · ")}${p.ev.length>3?"…":""}</div></td><td class="n" style="font-size:15px">${fmtq(p.q)}</td></tr>`).join("")}</table></div>`:""}
+      ${la.length?`<div class="card flat"><div class="sec"><h3>Vencidos e a vencer</h3><span class="xs muted">até ${E.aviso} dias</span></div><table class="tbl">${la.map(l=>`<tr>${lv(l)}<div class="xs" style="color:${l.dias<0?"var(--bad)":"var(--warn)"}">Lote ${esc(l.lote)} · ${valTxt(l.dias)}</div></td><td class="n" style="font-size:15px">${fmtq(l.q)}</td></tr>`).join("")}</table></div>`:""}
+      ${!vc.length&&!la.length?`<div class="card empty">Tudo dentro da validade.</div>`:""}
+      <div class="card flat stack"><label>Avisar com quantos dias de antecedência</label><div class="row" style="gap:8px"><input id="avD" type="number" inputmode="numeric" min="1" max="365" value="${E.aviso}" style="flex:1"><button class="btn sm" id="avOk" data-write style="width:auto">Salvar</button></div><div class="xs muted">Vale para toda a equipe. Além disso, o app sempre confere se o lote atende a data dos cursos do período aberto.</div></div>
+      <button class="btn ghost" id="vNo">Fechar</button>`);
+    $("#vNo").onclick=closeSheet;
+    $("#avOk").onclick=async()=>{ const v=Math.round(+$("#avD").value); if(!(v>=1&&v<=365)){ toast("Use de 1 a 365 dias."); return; }
+      if(await write(()=>S.db.doc("config/geral").set({aviso:v}))){ E.aviso=v; toast("Aviso salvo."); closeSheet(); renderEstoque(); renderResumo(); } };
   }
   const valTxt=d=>d<0?`vencido há ${-d} dia${d<-1?"s":""}`:d===0?"vence hoje":`vence em ${d} dia${d>1?"s":""}`;
   function previsao(R){
@@ -835,7 +872,7 @@
       ${fin?`<div class="note sm">✅ Baixa feita em ${esc(new Date(fin.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))} por ${esc(who(fin.por))}.</div><button class="btn ghost sm" style="width:100%" id="btnDesfBaixa" data-write>Desfazer baixa</button>`
         :`<button class="btn" id="btnBaixa" data-write>Finalizar programação e dar baixa</button><div class="xs muted">Desconta do estoque todo o material dos ${R.linhas.length} eventos (kits + caixas). Dá para desfazer.</div>`}
     </div>`;
-    const la=lotesAlerta(SD); if(la.length) h+=`<button class="note warn" style="text-align:left" id="btnVal"><b>⏳ ${la.filter(x=>x.dias<0).length} lote(s) vencido(s) · ${la.filter(x=>x.dias>=0).length} vencem em até 60 dias</b>. Toque para ver.</button>`;
+    h+=avisoValidadeHTML(SD);
     const repor=rows.filter(r=>{ const c=cobertura(SD,r.id,r.q); return c!=null&&c<2; });
     if(repor.length) h+=`<div class="card flat"><div class="sec"><h3>🛒 Pedir reposição</h3><span class="xs muted">cobre menos de 2 programações</span></div><table class="tbl">${repor.slice(0,8).map(r=>`<tr data-item="${esc(r.id)}" style="cursor:pointer"><td>${esc(itemNome(r.id))}</td><td class="n" style="font-size:14px">${fmtq(cobertura(SD,r.id,r.q))}<div class="xs muted" style="font-weight:600">progr.</div></td></tr>`).join("")}</table></div>`;
     const grp=new Map(); for(const {id} of R.linhas){ const k=kitDe(id); if(!k) continue; const sig=k.slice().sort((a,b)=>a[0].localeCompare(b[0])).map(([i,q])=>i+":"+q).join("|"); const g=grp.get(sig)||{k,n:0}; g.n++; grp.set(sig,g); }
@@ -944,7 +981,8 @@
   }
   async function darBaixa(){
     const R=calc(); const {need}=previsao(R); const n=Object.keys(need).length;
-    confirmar("Dar baixa da programação?",`Vai descontar ${n} itens do estoque (material dos ${R.linhas.length} eventos de ${S.per.titulo}).`,"Dar baixa",async()=>{
+    const vc=validadeCursos(saldos()); const avisoV=vc.length?` ATENÇÃO: ${vc.length} lote(s) vencem antes da data do curso (${vc.slice(0,3).map(p=>itemNome(p.id).split(" - ")[0]+" lote "+p.lote).join("; ")}). Confira no aviso de validade.`:"";
+    confirmar("Dar baixa da programação?",`Vai descontar ${n} itens do estoque (material dos ${R.linhas.length} eventos de ${S.per.titulo}).${avisoV}`,"Dar baixa",async()=>{
       const ref=S.db.collection("estoque").doc();
       let ok=await write(()=>ref.set({tipo:"baixa",per:S.perId,titulo:S.per.titulo,itens:need,em:Date.now(),por:S.me||""}));
       if(ok) ok=await write(()=>S.db.collection("periodos").doc(S.perId).update({fin:{em:Date.now(),por:S.me||"",mov:ref.id}}));
@@ -1010,20 +1048,20 @@
     };
   }
   document.addEventListener("click",e=>{
-    const t=e.target.closest("button,tr[data-item]"); if(!t||!t.closest("#v-estoque, #sheet")) return;
+    const t=e.target.closest("button,tr[data-item]"); if(!t) return; if(t.dataset.val){ verValidade(); return; } if(!t.closest("#v-estoque, #sheet")) return;
     if(t.dataset.esub){ E.sub=t.dataset.esub; renderEstoque(); }
     else if(t.dataset.ef){ E.f=t.dataset.ef; renderEstoque(); }
     else if(t.dataset.item&&t.closest("#v-estoque")){ itemSheet(t.dataset.item); }
     else if(t.dataset.cstart){ iniciarContagem(t.dataset.cstart); }
     else if(t.dataset.mov){ movSheet(t.dataset.mov); }
     else if(t.id==="btnBaixa") darBaixa();
-    else if(t.id==="btnVal"){ const la=lotesAlerta(saldos()); openSheet(`<h2>⏳ Validade</h2><div class="card flat"><table class="tbl">${la.map(l=>`<tr><td style="font-size:13px">${esc(itemNome(l.id))}<div class="xs" style="color:${l.dias<0?"var(--bad)":"var(--warn)"}">Lote ${esc(l.lote)} · ${valTxt(l.dias)}</div></td><td class="n" style="font-size:15px">${fmtq(l.q)}</td></tr>`).join("")}</table></div><button class="btn ghost" id="vNo">Fechar</button>`); $("#vNo").onclick=closeSheet; }
     else if(t.id==="btnDesfBaixa") desfazerBaixa();
     else if(t.id==="cFim") finalizarContagem();
     else if(t.id==="cCancel") confirmar("Cancelar a contagem?","O que já foi digitado nela se perde. O saldo não muda.","Cancelar contagem",async()=>{ const ok=await write(()=>S.db.doc("contagens/atual").delete()); if(ok){ toast("Contagem cancelada."); closeSheet(); } });
   });
   function startEstoqueData(db){
-    db.collection("estoque").onSnapshot(s=>{ E.movs=s.docs.map(d=>({id:d.id,...d.data()})); E.loaded=true; renderEstoque(); },()=>{});
+    db.collection("estoque").onSnapshot(s=>{ E.movs=s.docs.map(d=>({id:d.id,...d.data()})); E.loaded=true; renderEstoque(); renderResumo(); },()=>{});
+    db.doc("config/geral").onSnapshot(s=>{ const v=s.exists?+(s.data().aviso):0; E.aviso=v>0?v:30; renderEstoque(); renderResumo(); },()=>{});
     db.doc("contagens/atual").onSnapshot(s=>{ E.cont=s.exists?s.data():null; const a=document.activeElement; if(a&&a.dataset&&a.dataset.cnt&&E.sub==="cont") return; renderEstoque(); },()=>{});
   }
 
