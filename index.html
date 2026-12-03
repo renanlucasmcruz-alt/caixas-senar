@@ -914,14 +914,16 @@
       </div>`;
     }
     const ids=C.itens||[], v=C.v||{}; const feitos=ids.filter(id=>v[id]&&v[id].f!=null&&v[id].f!=="").length;
-    const byB={}; ids.forEach(id=>{ const b=(E.itens[id]||{}).bloco||"G"; (byB[b]=byB[b]||[]).push(id); });
+    const az=E.ord?E.ord==="az":ids.length>=Object.keys(E.itens).length;
+    const byB={}; ids.forEach(id=>{ const b=az?"*":(E.itens[id]||{}).bloco||"G"; (byB[b]=byB[b]||[]).push(id); });
     let h=`<div class="card stack"><div class="row between"><h3>Contagem nº ${SD.seq+1}${C.cega?' <span class="tag">CEGA</span>':""}</h3><span class="sm muted"><b style="color:var(--text)">${feitos}</b>/${ids.length}</span></div>
       <div class="prog"><i style="width:${ids.length?feitos/ids.length*100:0}%"></i></div>
+      <div class="seg"><button class="${az?"":"on"}" data-cord="bl">Por bloco</button><button class="${az?"on":""}" data-cord="az">A a Z</button></div>
       <div class="xs muted">Digite a quantidade física de cada item. Salva sozinho e todo mundo vê. Itens em branco ficam de fora.</div></div>`;
     for(const b of Object.keys(byB).sort()){
-      h+=`<div class="card flat"><div class="bandhead"><h3>Bloco ${b}</h3><span class="xs muted">${esc(BLOCOS[b]||"")}</span></div>`+
+      h+=`<div class="card flat">${b==="*"?"":`<div class="bandhead"><h3>Bloco ${b}</h3><span class="xs muted">${esc(BLOCOS[b]||"")}</span></div>`}`+
         byB[b].sort((x,y)=>itemNome(x).localeCompare(itemNome(y))).map(id=>{ const it=E.itens[id]||{}; const val=v[id]&&v[id].f!=null?v[id].f:""; const sd=SD.s[id];
-          return `<div class="li"><span class="main"><span class="t" style="white-space:normal">${esc(it.nome||id)}</span><span class="s">${esc(it.un||"")}${C.cega?"":` · sistema: ${sd==null?"—":fmtq(sd)}`}${v[id]&&v[id].by?` · ${esc(who(v[id].by))}`:""}</span></span><input data-cnt="${esc(id)}" type="number" inputmode="decimal" step="any" min="0" value="${esc(val)}" placeholder="qtd" style="width:96px;flex:none;text-align:right" ${S.canWrite===false?"disabled":""}></div>`; }).join("")+`</div>`;
+          return `<div class="li"><span class="main"><span class="t" style="white-space:normal">${esc(it.nome||id)}</span><span class="s">${az?"Bloco "+esc(it.bloco||"")+" · ":""}${esc(it.un||"")}${C.cega?"":` · sistema: ${sd==null?"—":fmtq(sd)}`}${v[id]&&v[id].by?` · ${esc(who(v[id].by))}`:""}</span></span><input data-cnt="${esc(id)}" type="number" inputmode="decimal" step="any" min="0" value="${esc(val)}" placeholder="qtd" style="width:96px;flex:none;text-align:right" ${S.canWrite===false?"disabled":""}></div>`; }).join("")+`</div>`;
     }
     h+=`<button class="btn" id="cFim" data-write>Finalizar contagem</button><button class="btn danger sm" style="width:100%" id="cCancel" data-write>Cancelar contagem</button>`;
     resolveNames(Object.values(v).map(x=>x&&x.by));
@@ -1051,6 +1053,7 @@
     const t=e.target.closest("button,tr[data-item]"); if(!t) return; if(t.dataset.val){ verValidade(); return; } if(!t.closest("#v-estoque, #sheet")) return;
     if(t.dataset.esub){ E.sub=t.dataset.esub; renderEstoque(); }
     else if(t.dataset.ef){ E.f=t.dataset.ef; renderEstoque(); }
+    else if(t.dataset.cord){ E.ord=t.dataset.cord; renderEstoque(); }
     else if(t.dataset.item&&t.closest("#v-estoque")){ itemSheet(t.dataset.item); }
     else if(t.dataset.cstart){ iniciarContagem(t.dataset.cstart); }
     else if(t.dataset.mov){ movSheet(t.dataset.mov); }
